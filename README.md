@@ -195,3 +195,9 @@ All 11 current GLB JSON node and material trees have now been inspected. The R34
 - FWD power understeer, RWD power oversteer and AWD traction, with speed-dependent steering, handbrake slip and surface-dependent grip. Roadside gravel/grass reduces grip and speed; service forecourts remain paved.
 - Imported dimensions drive a three-disc vehicle footprint and swept collision checks, with contact sliding instead of repeated bounce. Road/river bounds preserved. Arcade approximation: no full rigid-body damage or independent wheel collision.
 - Added deterministic chassis, tire and collision tests. Browser validation pending.
+
+## v0.6.8 — GT3 RS Wheel Rig & Close Orbit
+
+- GT3 RS specific material partition, based on the actual GLB metadata and transformed wheel coordinates: 4 tires, 4 rims and merged wheel/trim details; calipers, hub and brake paint follow steering without spinning. Original geometry, indices, materials and attributes preserved. Partition aborts if validation fails. No placeholder wheels.
+- Default close chase camera, 4 camera modes, drag the mouse or touch on the world to orbit, scroll to zoom, double click or V to recenter. Approximate building obstruction protection. Existing garage orbit unchanged.
+- Browser audit now requires GT3 RS four-wheel animation and camera orbit. Pending visual verification.

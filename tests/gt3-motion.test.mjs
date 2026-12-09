@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {partitionCorners,cameraPreset,orbitOffset} from '../gt3-motion.mjs';
+const points=[[1,1],[2,1],[1,2],[-1,-1],[-2,-1],[-1,-2]];
+const out=partitionCorners([0,1,2,3,4,5],i=>points[i]);
+assert.equal(out.FP.length,3);assert.equal(out.RN.length,3);assert.equal(partitionCorners([0,1,3],i=>points[i]),null);
+assert.ok(cameraPreset(0).distance<cameraPreset(1).distance);
+assert.ok(cameraPreset(3).distance<0);
+assert.ok(Math.abs(orbitOffset(Math.PI/2,0,6,2).x+6)<1e-8);
+assert.ok(Math.abs(orbitOffset(Math.PI/2,0,6,2).z)<1e-8);
+console.log('GT3 partition and chase orbit checks passed.');

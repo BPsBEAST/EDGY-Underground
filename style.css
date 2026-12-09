@@ -160,3 +160,6 @@ html.mobile #error{top:max(8px,env(safe-area-inset-top))}
  html.mobile .cardetails{overflow:auto;min-height:0;padding:9px}
  html.mobile .previewtools{bottom:40px}
 }
+
+/* Orbit is available on the game canvas, separate from garage and touch controls. */
+#world canvas{touch-action:none}html.mobile #world canvas{touch-action:none}

@@ -55,6 +55,15 @@ try{
    const spins=(await page.locator('#testhud').getAttribute('data-spin')||'').split(',').filter(Boolean).map(Number);
    assert(wheelCount===0||wheelCount===4,'Incomplete wheel set');
    if(wheelCount===4)assert(spins.length===4&&spins.every(Number.isFinite)&&spins.some(v=>Math.abs(v)>.001),'Wheel animation did not advance');
+   if(/GT3 RS/.test(name)){
+    assert(wheelCount===4,'GT3 RS must have four original rigged wheels');
+    const before=Number(await page.locator('#testhud').getAttribute('data-camera-yaw'));
+    await page.mouse.move(700,460);await page.mouse.down();await page.mouse.move(900,480,{steps:8});await page.mouse.up();await page.waitForTimeout(300);
+    const after=Number(await page.locator('#testhud').getAttribute('data-camera-yaw'));assert(Math.abs(after-before)>.5,'Driving orbit did not rotate');
+    await page.screenshot({path:resolve(folder,'gt3rs-orbit-driving.png')});
+    await page.keyboard.press('v');await page.waitForTimeout(200);
+    assert(Math.abs(Number(await page.locator('#testhud').getAttribute('data-camera-yaw')))<.01,'Orbit reset failed');
+   }
    await page.screenshot({path:resolve(folder,file+'-driving.png')});
    await page.keyboard.press('Escape');await page.locator('#garageopen').click();
    results.push({name,loaded:true,diagnostics:diag,driven:true,wheelCount,spins});

@@ -1,4 +1,5 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import {SLOTS,partitionCorners} from './gt3-motion.mjs?v=068';
 
 // Conservative detection: never split a combined mesh or reparent a skinned model.
 // All four independently named, plausible wheel assemblies must be present.
@@ -41,6 +42,7 @@ export function identifyWheels(root,length,width,id){
  const layout=WHEEL_LAYOUTS[id];
  root.updateMatrixWorld(true);
  let hasSkin=false;root.traverse(o=>{if(o.isSkinnedMesh||o.isBone)hasSkin=true});if(hasSkin)return [];
+ if(id==='gt3rs')return rigGT3(root,length,width);
  const plan=[];
  if(!layout)return identifyNamedWheels(root,length,width);
  for(const spec of layout){
@@ -106,4 +108,64 @@ function mountWheels(root,all){
   for(const o of parts)spin.attach(o);for(const o of steer)pivot.attach(o);
   return {pivot,spin,front:slot[0]==='F',radius:Math.max(.13,s.y/2),x:c.x,z:c.z,wheelbase,track,baseYaw:yaw};
  });
+}
+
+// Specific to the inspected GT3 RS GLB (revision 3bd58c680a20).
+// Tire1Mtl contains 4 tires; Paint1Mtl contains 4 individual rims;
+// Wheel01lf0161Mtl and Trim1Mtl are merged rotating rim details.
+// Caliper and hub materials follow steering/suspension but never spin.
+const GT3_SPIN=new Set(['Tire1Mtl','Paint1Mtl','Wheel01lf0161Mtl','Trim1Mtl']);
+const GT3_STEER=new Set(['Caliperlf0011Mtl','Caliperlf0021Mtl','Paint2Mtl','Hub1Mtl']);
+function compactGeometry(geometry,indices){
+ const map=new Map(),vertices=[],remap=[];
+ for(const index of indices){if(!map.has(index)){map.set(index,vertices.length);vertices.push(index)}remap.push(map.get(index))}
+ const g=new T.BufferGeometry();
+ for(const [name,attr] of Object.entries(geometry.attributes)){
+  const source=attr.isInterleavedBufferAttribute?attr.data.array:attr.array;
+  const stride=attr.isInterleavedBufferAttribute?attr.data.stride:attr.itemSize,offset=attr.isInterleavedBufferAttribute?attr.offset:0;
+  const array=new source.constructor(vertices.length*attr.itemSize);
+  for(let i=0;i<vertices.length;i++)for(let k=0;k<attr.itemSize;k++)array[i*attr.itemSize+k]=source[vertices[i]*stride+offset+k];
+  g.setAttribute(name,new T.BufferAttribute(array,attr.itemSize,attr.normalized))
+ }
+ g.setIndex(remap);g.computeBoundingBox();g.computeBoundingSphere();return g;
+}
+function rigGT3(root,length,width){
+ const selected=[];root.traverse(o=>{if(o.isMesh&&!Array.isArray(o.material)&&(GT3_SPIN.has(o.material?.name)||GT3_STEER.has(o.material?.name)))selected.push(o)});
+ if(selected.filter(o=>o.material.name==='Tire1Mtl').length!==1||selected.filter(o=>o.material.name==='Paint1Mtl').length!==4||!['Wheel01lf0161Mtl','Trim1Mtl','Caliperlf0011Mtl','Caliperlf0021Mtl','Paint2Mtl','Hub1Mtl'].every(n=>selected.some(o=>o.material.name===n)))return [];
+ const plans=Object.fromEntries(SLOTS.map(slot=>[slot,{slot,spin:[],steer:[],tire:null}]));
+ const staged=[],vector=new T.Vector3();
+ function reject(){for(const part of staged)part.mesh.geometry.dispose();return []}
+ for(const o of selected){
+  if(o.isSkinnedMesh||o.morphTargetInfluences?.length||!orthogonal(o)||!o.geometry?.attributes.position)return reject();
+  const g=o.geometry,position=g.attributes.position,indices=g.index?Array.from(g.index.array):Array.from({length:position.count},(_,i)=>i);
+  const coords=Array.from({length:position.count},(_,i)=>{vector.fromBufferAttribute(position,i).applyMatrix4(o.matrixWorld);return [vector.x,vector.z]});
+  const groups=partitionCorners(indices,i=>coords[i]);if(!groups)return reject();
+  for(const slot of SLOTS){
+   if(!groups[slot].length)continue;
+   const part=new T.Mesh(compactGeometry(g,groups[slot]),o.material);part.name=o.name+'_'+slot;part.frustumCulled=false;part.castShadow=o.castShadow;part.receiveShadow=o.receiveShadow;
+   part.position.copy(o.position);part.quaternion.copy(o.quaternion);part.scale.copy(o.scale);
+   // Obtain exact wrapper-space bounds before touching the original hierarchy.
+   const b=new T.Box3(),pp=part.geometry.attributes.position;
+   for(let i=0;i<pp.count;i++)b.expandByPoint(vector.fromBufferAttribute(pp,i).applyMatrix4(o.matrixWorld));
+   const c=b.getCenter(new T.Vector3()),s=b.getSize(new T.Vector3());
+   staged.push({source:o,mesh:part,c,s,slot,material:o.material.name});
+   const plan=plans[slot];(GT3_SPIN.has(o.material.name)?plan.spin:plan.steer).push(part);
+   if(o.material.name==='Tire1Mtl'){if(plan.tire)return reject();plan.tire={c,s}}
+  }
+ }
+ const all=SLOTS.map(slot=>plans[slot]);
+ for(const plan of all){
+  if(!plan.tire||plan.spin.length!==4||plan.steer.length!==4)return reject();
+  const {c,s}=plan.tire;if(classifyWheel({x:c.x,y:c.y,z:c.z,dx:s.x,dy:s.y,dz:s.z},length,width)!==plan.slot)return reject();
+  plan.c=c;plan.s=s;plan.yaw=0;
+  for(const part of staged.filter(p=>p.slot===plan.slot)){if(part.c.distanceTo(c)>.40||Math.max(part.s.x,part.s.y,part.s.z)>.90)return reject()}
+ }
+ for(const [a,b] of [[all[0],all[1]],[all[2],all[3]]])if(Math.abs(a.c.z-b.c.z)>.03||Math.abs(a.c.y-b.c.y)>.03||Math.abs(a.c.x+b.c.x)>.04)return reject();
+ if(all[0].c.z-all[2].c.z<length*.40)return reject();
+ // Commit only after every corner and component is validated. Preserve materials
+ // and all per-vertex attributes; originals are removed, not hidden/duplicated.
+ for(const {source,mesh} of staged)source.parent.add(mesh);
+ for(const o of selected){o.removeFromParent();let shared=false;root.traverse(n=>{if(n.geometry===o.geometry)shared=true});if(!shared)o.geometry.dispose()}
+ root.updateMatrixWorld(true);
+ return mountWheels(root,all);
 }
