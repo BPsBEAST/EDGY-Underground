@@ -1,13 +1,14 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {setupGarage} from './garage.js?v=053';
-import {createExternalCars} from './external-cars.js?v=066';
+import {createExternalCars} from './external-cars.js?v=067';
 import {CARS} from './career.js?v=053';
 import {drivetrain,stepLongitudinal,transmission} from './driving.js?v=054';
 import {DISTRICTS,districtAt,discoverAt,blockHeight,WORLD,RIVER,ROAD_X,ROAD_Z,BRIDGES,CITIES,cityAt,bridgeAt,worldBlocked} from './city-layout.mjs?v=061';
-import {STREETS,ROUNDABOUT,LANDMARKS,MEET,FUEL,MARKET,discoverStreet,surfaceHeight,gradeAt,regionalRoad} from './portugal-layout.mjs?v=064';
+import {STREETS,ROUNDABOUT,LANDMARKS,MEET,FUEL,MARKET,discoverStreet,surfaceHeight,gradeAt,regionalRoad,roadClearance,nearestRoad,segmentDistance} from './portugal-layout.mjs?v=064';
 import {buildPortugal} from './portugal-art.js?v=064';
 import {mobileDevice,renderProfile,adaptiveRatio,TouchKeys} from './mobile.mjs?v=065';
 import {wheelSteer,wheelTravel,advanceSpin,damp} from './vehicle-motion.mjs?v=066';
+import {tireDynamics,springStep,chassisTargets,wheelSuspension,footprint,footprintBlocked,sweepMove} from './chassis-physics.mjs?v=067';
 const isMobile=mobileDevice({coarse:matchMedia('(pointer:coarse)').matches,touch:navigator.maxTouchPoints,width:screen.width,height:screen.height});
 document.documentElement.classList.toggle('mobile',isMobile);
 let quality='auto';try{quality=localStorage.getItem('edgy-quality')||'auto'}catch{}
@@ -62,6 +63,9 @@ function sign(label,color,w=8){const c=document.createElement('canvas');c.width=
 const cityVisited=new Set();let discoveryMessage='',discoveryUntil=0,lastDistrict='';
 const pole=mat(0x596176,{metalness:.65});
 const cityArt=buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGlow,lowDetail:isMobile});
+// Most building bounds were expanded by 1.5m for point collisions. Retain
+// small props/roundabout bounds unchanged; use real car footprint instead.
+const collisionBodies=colliders.map(b=>({...b,margin:b.w>5&&b.d>5?1.25:0}));
 function applyQuality(){graphics=renderProfile(isMobile,quality,devicePixelRatio);renderRatio=graphics.pixelRatio;renderer.setPixelRatio(renderRatio);camera.far=graphics.far;camera.updateProjectionMatrix();cityArt.setLow(graphics.low);$('quality').textContent='GRAPHICS · '+quality.toUpperCase();$('quality').setAttribute('aria-label','Graphics quality: '+quality);document.documentElement.dataset.graphics=graphics.low?'low':'high'}
 $('quality').onclick=()=>{quality=['auto','low','high'][(['auto','low','high'].indexOf(quality)+1)%3];try{localStorage.setItem('edgy-quality',quality)}catch{}applyQuality()};applyQuality();
 for(const b of BRIDGES){
@@ -100,7 +104,7 @@ function createVehicleRig(color){
   underglow.scale.set(d.width/1.8,d.length/4.5,1);
   for(let i=0;i<flames.children.length;i++){const flame=flames.children[i];flame.position.x=(i===0?-1:1)*d.width*.28;flame.position.z=-d.length/2-.20;flame.position.y=Math.min(.35,d.height*.20)}
  }
- scene.add(g);return {g,body,flames,wheels:[],tail:{emissiveIntensity:0},underglow,beams,head,tailGlow,fitEffects};
+ scene.add(g);return {g,body,flames,wheels:[],dimensions:{length:4.5,width:1.8},chassis:{pitch:0,pitchV:0,roll:0,rollV:0,heave:0,heaveV:0},tail:{emissiveIntensity:0},underglow,beams,head,tailGlow,fitEffects};
 }
 const player=createVehicleRig(0x29bddd);
 let reverseHold=0,gear=1,engineRPM=900,throttleNow=false;let steering=0,boosting=false,nitroLocked=false,driftChain=0,driftTotal=0,impact=0,lastSkid=null;let pos=new T.Vector2(0,120),vel=new T.Vector2(),heading=Math.PI/2,nitro=100,view=0,mode='menu',running=false,race=null,clock=0,keys=new Set(),soundOn=false,audio=null,best=null;
@@ -113,7 +117,9 @@ const bots=[0xef497b,0xf6a744,0xa989ff].map((c,i)=>({...createVehicleRig(c),p:ne
 function fitCarGround(rig,p,h){
  const dx=Math.sin(h),dz=Math.cos(h);rig.g.position.set(p.x,surfaceHeight(p.x,p.y)+.07,p.y);rig.g.rotation.set(-Math.atan(gradeAt(p.x,p.y,dx,dz)),h,Math.atan(gradeAt(p.x,p.y,dz,-dx)),'YXZ');
 }
-function reset(){for(const skid of skids)skid.visible=false;reverseHold=0;gear=1;engineRPM=900;throttleNow=false;steering=0;boosting=false;nitroLocked=false;driftChain=0;driftTotal=0;impact=0;lastSkid=null;player.flames.visible=false;for(const w of player.wheels){w.pivot.rotation.y=0;w.spin.rotation.x=0}player.body.rotation.set(0,0,0);pos.set(0,120);vel.set(0,0);heading=Math.PI/2;nitro=100;fitCarGround(player,pos,heading)}
+let surfaceGrip=1,surfaceX=Infinity,surfaceZ=Infinity,lastForward=0,lastLateral=0,yawRate=0;
+function resetChassis(rig){Object.assign(rig.chassis,{pitch:0,pitchV:0,roll:0,rollV:0,heave:0,heaveV:0});rig.body.position.y=0;rig.body.rotation.set(0,0,0);for(const w of rig.wheels){if(w.restY===undefined)w.restY=w.pivot.position.y;w.pivot.position.y=w.restY;w.suspension=0;w.pivot.rotation.y=0;w.spin.rotation.x=0}}
+function reset(){surfaceGrip=1;surfaceX=Infinity;surfaceZ=Infinity;lastForward=0;lastLateral=0;yawRate=0;resetChassis(player);for(const skid of skids)skid.visible=false;reverseHold=0;gear=1;engineRPM=900;throttleNow=false;steering=0;boosting=false;nitroLocked=false;driftChain=0;driftTotal=0;impact=0;lastSkid=null;player.flames.visible=false;for(const w of player.wheels){w.pivot.rotation.y=0;w.spin.rotation.x=0}player.body.rotation.set(0,0,0);pos.set(0,120);vel.set(0,0);heading=Math.PI/2;nitro=100;fitCarGround(player,pos,heading)}
 function updateCheckpoint(){if(!race||race.idx>=route.length){checkpoint.visible=false;return}const p=route[race.idx],prev=route[race.idx-1];checkpoint.position.set(p.x,surfaceHeight(p.x,p.y)+.07,p.y);checkpoint.rotation.y=Math.atan2(p.x-prev.x,p.y-prev.y);checkpoint.visible=true}
 async function start(isRace){
  if(startPending)return;
@@ -131,7 +137,7 @@ async function start(isRace){
  }catch(e){if(token===startGeneration)status.textContent='MODEL COULD NOT LOAD. TRY AGAIN.';console.warn(e)}
  finally{if(token===startGeneration){startPending=false;for(const id of ['play','race','garageopen','testmode'])$(id).disabled=false}}
 }
-function launch(isRace){reset();discoveryMessage='';discoveryUntil=0;lastDistrict='';acc=0;player.beams.visible=headlights;mode=isRace?'race':'free';running=true;race=isRace?{idx:1,elapsed:0,count:3,finished:false,place:1}:null;for(let i=0;i<bots.length;i++){const b=bots[i];b.p.set(-8-i*7,120+(i%2?4:-4));b.idx=1;b.h=Math.PI/2;b.finish=null;b.speed=0;b.g.visible=isRace;b.beams.visible=isRace;fitCarGround(b,b.p,b.h)}
+function launch(isRace){reset();discoveryMessage='';discoveryUntil=0;lastDistrict='';acc=0;player.beams.visible=headlights;mode=isRace?'race':'free';running=true;race=isRace?{idx:1,elapsed:0,count:3,finished:false,place:1}:null;for(let i=0;i<bots.length;i++){const b=bots[i];b.p.set(-8-i*7,120+(i%2?4:-4));b.idx=1;b.h=Math.PI/2;b.finish=null;b.speed=0;resetChassis(b);b.g.visible=isRace;b.beams.visible=isRace;fitCarGround(b,b.p,b.h)}
  updateCheckpoint();$('menu').hidden=true;$('hud').hidden=false;$('mode').textContent=isRace?'MIDNIGHT CIRCUIT':'FREE ROAM';$('objective').textContent=isRace?'Checkpoint 1 / 8':'Own the night.';$('raceinfo').textContent=isRace?'Get ready.':'Explore the city or press R to race.';$('countdown').textContent=isRace?'3':'';camera.position.set(-10,6,120);keys.clear()}
 function menu(){if(startPending)return;if(garageOpen){garage.close();return}running=false;boosting=false;player.beams.visible=false;bots.forEach(b=>b.g.visible=false);player.flames.visible=false;keys.clear();clearTouch();$('menu').hidden=false;$('hud').hidden=true;showBest()}
 $('play').onclick=()=>start(false);$('race').onclick=()=>start(true);$('pause').onclick=menu;$('camera').onclick=()=>{view=(view+1)%3};
@@ -150,6 +156,29 @@ $('sound').onclick=async()=>{try{if(!audio){const ctx=new AudioContext(),osc=ctx
 const skidMat=new T.MeshBasicMaterial({color:0x11131b,transparent:true,opacity:.65,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
 const skids=Array.from({length:160},()=>{const m=new T.Mesh(new T.PlaneGeometry(.18,1),skidMat);m.rotation.x=-Math.PI/2;m.visible=false;scene.add(m);return m});let skidCursor=0;
 function skidAt(x,z,dir,length){const m=skids[skidCursor++%skids.length];m.position.set(x,surfaceHeight(x,z)+.10,z);const dx=Math.sin(dir),dz=Math.cos(dir);m.rotation.set(-Math.atan(gradeAt(x,z,dx,dz)),dir,Math.atan(gradeAt(x,z,dz,-dx)),'YXZ');m.rotateX(-Math.PI/2);m.scale.y=length;m.visible=true}
+// Sample surface only after movement, not on every high-frequency physics step.
+const serviceAccess=[MEET,FUEL,MARKET].filter(Boolean).map(p=>{const r=nearestRoad(p.x,p.z);return {p,road:[r.x,r.z]}});
+function groundGrip(x,z){
+ if(Math.hypot(x-surfaceX,z-surfaceZ)<2.5)return surfaceGrip;
+ surfaceX=x;surfaceZ=z;
+ const clearance=roadClearance(x,z);
+ const paved=serviceAccess.some(({p,road})=>Math.abs(p.x-x)<p.w/2+1&&Math.abs(p.z-z)<p.d/2+1||segmentDistance(x,z,[p.x,p.z],road)<3);
+ surfaceGrip=paved||clearance<.35?1:clearance<2?.83:.57;return surfaceGrip;
+}
+function updateChassis(rig,p,h,ax,ay,type,dt){
+ const c=rig.chassis,t=chassisTargets(ax,ay,type);
+ for(const key of ['pitch','roll','heave']){const r=springStep(c[key],c[key+'V'],t[key],dt,key==='heave'?3.4:3.1,.92);c[key]=r.value;c[key+'V']=r.velocity}
+ rig.body.rotation.set(c.pitch,0,c.roll);rig.body.position.y=c.heave;
+ const dx=Math.sin(h),dz=Math.cos(h),base=surfaceHeight(p.x,p.y);
+ const gf=gradeAt(p.x,p.y,dx,dz),gs=gradeAt(p.x,p.y,dz,-dx);
+ for(const w of rig.wheels){
+  if(w.restY===undefined)w.restY=w.pivot.position.y;
+  const wx=p.x+dz*w.x+dx*w.z,wz=p.y-dx*w.x+dz*w.z;
+  const delta=surfaceHeight(wx,wz)-base-gf*w.z-gs*w.x;
+  w.suspension=damp(w.suspension||0,wheelSuspension({pitch:c.pitch,roll:c.roll,heave:c.heave,x:w.x,z:w.z,terrainDelta:delta}),dt,22);
+  w.pivot.position.y=w.restY+w.suspension;
+ }
+}
 function drive(dt){
  const prevX=pos.x,prevZ=pos.y;
  const f=new T.Vector2(Math.sin(heading),Math.cos(heading)),side=new T.Vector2(f.y,-f.x);
@@ -157,31 +186,40 @@ function drive(dt){
  const throttle=held('KeyW','ArrowUp')?1:0,brake=held('KeyS','ArrowDown')?1:0,raw=(held('KeyA','ArrowLeft')?1:0)-(held('KeyD','ArrowRight')?1:0),handbrake=held('Space');throttleNow=!!throttle&&!brake;const profile=drivetrain(performanceStats.type);
  const nitroHeld=held('ShiftLeft','ShiftRight');if(!nitroHeld&&nitro>8)nitroLocked=false;if(nitro<=.5)nitroLocked=true;boosting=!!(nitroHeld&&!nitroLocked&&throttle&&!brake&&nitro>.5&&speed>=0);
  steering=lerp(steering,raw,1-Math.exp(-dt*(raw?10:15)));
- const motion=stepLongitudinal(speed,reverseHold,{throttle,brake,handbrake,boosting},performanceStats,dt);speed=motion.speed;reverseHold=motion.reverseHold;
+ const surface=groundGrip(pos.x,pos.y);
+ const tire=tireDynamics({type:performanceStats.type,grip:performanceStats.grip,speed,slip,steer:steering,throttle,brake,handbrake,surface});
+ const beforeSpeed=speed;
+ const motion=stepLongitudinal(speed,reverseHold,{throttle,brake,handbrake,boosting},{...performanceStats,accel:performanceStats.accel*tire.driveLimit},dt);speed=motion.speed*Math.exp(-dt*tire.drag);reverseHold=motion.reverseHold;
  if(Math.abs(speed)>.5&&!brake&&!handbrake){const before=speed;speed-=gradeAt(pos.x,pos.y,f.x,f.y)*6*dt;if(before*speed<0)speed=0}
  nitro=clamp(nitro+dt*(boosting?-performanceStats.nitroDrain:6),0,100);
  // Steering changes the car direction without immediately rotating the world velocity.
- const oldHeading=heading;heading+=steering*dt*1.85*profile.turn*(handbrake?profile.driftTurn:1)*clamp(Math.abs(speed)/6,0,1)*Math.sign(speed||1)*(1-clamp(Math.abs(speed)/83,0,.64));
+ const oldHeading=heading;yawRate=damp(yawRate,tire.yaw,dt,10);heading+=yawRate*dt;
+ const shape=footprint(player.dimensions.length,player.dimensions.width);
+ // Don't rotate the nose through a wall when stationary near an obstacle.
+ const blockedAt=(x,z,h)=>footprintBlocked(x,z,h,shape,worldBlocked,collisionBodies);
+ if(blockedAt(pos.x,pos.y,heading)){heading=oldHeading;yawRate*=.35}
  const delta=heading-oldHeading;
  const longitudinal=speed*Math.cos(delta)+slip*Math.sin(delta), lateral=-speed*Math.sin(delta)+slip*Math.cos(delta);
  const forward=new T.Vector2(Math.sin(heading),Math.cos(heading)),right=new T.Vector2(forward.y,-forward.x);
- vel.copy(forward).multiplyScalar(longitudinal).addScaledVector(right,lateral*Math.exp(-dt*(handbrake?profile.driftGrip:performanceStats.grip)));
- const next=pos.clone().addScaledVector(vel,dt);
- const blocked=(x,z)=>worldBlocked(x,z)||colliders.some(b=>Math.abs(x-b.x)<b.w&&Math.abs(z-b.z)<b.d);
- let hit=false;
- if(blocked(next.x,next.y)){hit=true;if(!blocked(next.x,pos.y))pos.x=next.x;else vel.x*=-.23;if(!blocked(pos.x,next.y))pos.y=next.y;else vel.y*=-.23;vel.multiplyScalar(.72)}else pos.copy(next);
- if(hit){impact=Math.max(impact,Math.min(1,Math.abs(speed)/24));driftChain=0}
+ vel.copy(forward).multiplyScalar(longitudinal).addScaledVector(right,lateral*Math.exp(-dt*tire.lateralRate));
+ const blocked=(x,z)=>blockedAt(x,z,heading);
+ const resolved=sweepMove(pos.x,pos.y,vel.x,vel.y,dt,blocked),hit=resolved.hit;
+ pos.set(resolved.x,resolved.z);vel.set(resolved.vx,resolved.vz);
+ if(hit){impact=Math.max(impact,Math.min(1,resolved.impact/24));driftChain=0}
  if(race&&!race.finished)for(const bot of bots){if(bot.finish!==null)continue;const d=pos.clone().sub(bot.p),dist=d.length();if(dist<2.6&&dist>.001){d.divideScalar(dist);const corrected=pos.clone().addScaledVector(d,Math.min(.16,2.6-dist));if(!blocked(corrected.x,corrected.y))pos.copy(corrected);const toward=vel.dot(d);if(toward<0){vel.addScaledVector(d,-toward*.45);impact=Math.max(impact,.18)}}}
  const drifting=(handbrake||Math.abs(lateral)>3.5)&&Math.abs(lateral)>1.5&&Math.abs(speed)>7&&!hit;
  if(drifting){driftChain+=Math.abs(lateral)*dt*18;if(!lastSkid||pos.distanceTo(lastSkid)>1.3){for(const x of [-.98,.98])skidAt(pos.x+right.x*x-forward.x*1.35,pos.y+right.y*x-forward.y*1.35,heading,1.6);lastSkid=pos.clone()}}
  else if(driftChain>0){driftTotal+=Math.floor(driftChain);driftChain=0;lastSkid=null}
  impact*=Math.exp(-dt*5);
- fitCarGround(player,pos,heading);player.body.rotation.z=damp(player.body.rotation.z,-steering*clamp(Math.abs(speed)/35,0,1)*.038,dt,8);player.body.rotation.x=damp(player.body.rotation.x,(brake?.025:throttle?-.018:0),dt,8);
+ fitCarGround(player,pos,heading);
+ const fSpeed=vel.dot(forward),lSpeed=vel.dot(right);
+ const ax=clamp((fSpeed-lastForward)/dt,-35,25),ay=clamp((lSpeed-lastLateral)/dt+fSpeed*yawRate,-24,24);
+ updateChassis(player,pos,heading,ax,ay,performanceStats.type,dt);lastForward=fSpeed;lastLateral=lSpeed;
  const trans=transmission(vel.dot(forward),performanceStats.speed,gear,throttleNow,boosting);gear=trans.gear;engineRPM=lerp(engineRPM,trans.rpm,1-Math.exp(-dt*12));
  player.tail.emissiveIntensity=brake||handbrake?6:2.5;player.tailGlow.material.opacity=brake||handbrake?.70:.23;player.flames.visible=boosting;
  const dx=pos.x-prevX,dz=pos.y-prevZ,travel=dx*forward.x+dz*forward.y,sideTravel=dx*right.x+dz*right.y;
  for(const w of player.wheels){
-  const desired=w.front?wheelSteer(steering*.42,w.x,w.wheelbase,w.track):0;
+  const desired=w.front?wheelSteer(steering*.42/(1+Math.abs(speed)*.015),w.x,w.wheelbase,w.track):0;
   w.pivot.rotation.y=damp(w.pivot.rotation.y,desired,dt,14);
   const distance=wheelTravel({forward:travel,lateral:sideTravel,yawDelta:delta,x:w.x,z:w.z,steer:w.pivot.rotation.y+(w.baseYaw||0),locked:handbrake&&!w.front&&Math.abs(speed)>2});
   w.spin.rotation.x=advanceSpin(w.spin.rotation.x,distance,w.radius)
@@ -192,14 +230,14 @@ function advanceRace(dt){
  race.elapsed+=dt;
  for(let i=0;i<bots.length;i++){
   const b=bots[i];if(b.finish!==null)continue;
-  const oldX=b.p.x,oldZ=b.p.y,oldH=b.h;const target=route[b.idx],prev=route[b.idx-1],axis=target.clone().sub(prev).normalize(),lane=(i-1)*2.5;
+  const oldX=b.p.x,oldZ=b.p.y,oldH=b.h,oldSpeed=b.speed;const target=route[b.idx],prev=route[b.idx-1],axis=target.clone().sub(prev).normalize(),lane=(i-1)*2.5;
   const aim=target.clone().add(new T.Vector2(axis.y,-axis.x).multiplyScalar(lane));
   const d=aim.clone().sub(b.p),dist=d.length();
   const corner=b.idx<route.length-1;const desired=corner?Math.min(b.maxSpeed,12+dist*.68):b.maxSpeed;
   b.speed=clamp(b.speed+clamp(desired-b.speed,-22*dt,10*dt),0,b.maxSpeed);
   if(dist<2.0){b.idx++;if(b.idx>=route.length){b.finish=race.elapsed;b.speed=0}}
   else {const wanted=Math.atan2(d.x,d.y);b.h+=angle(b.h,wanted)*Math.min(1,dt*8);b.p.addScaledVector(d,Math.min(b.speed*dt,dist)/dist)}
-  fitCarGround(b,b.p,b.h);const bh=angle(oldH,b.h),bdx=b.p.x-oldX,bdz=b.p.y-oldZ,bf=bdx*Math.sin(b.h)+bdz*Math.cos(b.h),bs=bdx*Math.cos(b.h)-bdz*Math.sin(b.h);
+  fitCarGround(b,b.p,b.h);updateChassis(b,b.p,b.h,clamp((b.speed-oldSpeed)/dt,-30,20),clamp(b.speed*angle(oldH,b.h)/dt,-20,20),'RWD',dt);const bh=angle(oldH,b.h),bdx=b.p.x-oldX,bdz=b.p.y-oldZ,bf=bdx*Math.sin(b.h)+bdz*Math.cos(b.h),bs=bdx*Math.cos(b.h)-bdz*Math.sin(b.h);
   for(const w of b.wheels){const turn=w.front?wheelSteer(clamp(Math.atan2(bh*w.wheelbase,Math.max(.1,bf)),-.42,.42),w.x,w.wheelbase,w.track):0;w.pivot.rotation.y=damp(w.pivot.rotation.y,turn,dt,12);w.spin.rotation.x=advanceSpin(w.spin.rotation.x,wheelTravel({forward:bf,lateral:bs,yawDelta:bh,x:w.x,z:w.z,steer:w.pivot.rotation.y+(w.baseYaw||0)}),w.radius)}
  }
 
@@ -298,7 +336,7 @@ let prev=performance.now(),acc=0,frameCount=0,frameTime=0,lastDraw=0,lastHud=0,p
 function frame(now){requestAnimationFrame(frame);if(document.hidden){prev=now;lastDraw=now;return}const interval=1000/graphics.fps;if(now-lastDraw<interval-2)return;lastDraw=now;const realDt=Math.max(0,(now-prev)/1000),dt=clamp(realDt,0,.10);prev=now;clock+=dt;
  if(graphics.low&&running){perfFrames++;if(now-perfStart>=2200){const fps=perfFrames*1000/(now-perfStart);const ratio=adaptiveRatio(renderRatio,graphics,fps);if(ratio!==renderRatio){renderRatio=ratio;renderer.setPixelRatio(ratio)}perfStart=now;perfFrames=0}}else{perfStart=now;perfFrames=0}
  if(testingMode){frameCount++;frameTime+=realDt;if(frameTime>=.6){const fps=Math.round(frameCount/frameTime)+' FPS';$('testfps').textContent=fps;$('testhud').textContent='TEST RUN · CAREER NOT SAVED · '+fps;frameCount=0;frameTime=0}}else{frameCount=0;frameTime=0}
- if(running){if(race&&race.count>0){race.count=Math.max(0,race.count-dt);$('countdown').textContent=race.count>0?Math.ceil(race.count):'GO!'}else{if(race&&race.elapsed>.65)$('countdown').textContent='';acc+=dt;while(acc>=fixed){drive(fixed);advanceRace(fixed);acc-=fixed}}cam(dt);if(now-lastHud>=70||!graphics.low){hud();lastHud=now;if(testingMode){$('testhud').dataset.wheels=String(player.wheels.length);$('testhud').dataset.spin=player.wheels.map(w=>w.spin.rotation.x.toFixed(5)).join(',');$('testhud').dataset.steer=player.wheels.map(w=>w.pivot.rotation.y.toFixed(5)).join(',')}}}else if(garageOpen){showroomCamera(dt)}else{camera.clearViewOffset();const a=clock*.17,distance=11;camera.fov=67;camera.updateProjectionMatrix();camera.position.set(pos.x+Math.cos(a)*distance,4.5,pos.y+Math.sin(a)*distance);camera.lookAt(pos.x,.72,pos.y)}
+ if(running){if(race&&race.count>0){race.count=Math.max(0,race.count-dt);$('countdown').textContent=race.count>0?Math.ceil(race.count):'GO!'}else{if(race&&race.elapsed>.65)$('countdown').textContent='';acc+=dt;while(acc>=fixed){drive(fixed);advanceRace(fixed);acc-=fixed}}cam(dt);if(now-lastHud>=70||!graphics.low){hud();lastHud=now;if(testingMode){$('testhud').dataset.surface=surfaceGrip.toFixed(2);$('testhud').dataset.suspension=player.wheels.map(w=>(w.suspension||0).toFixed(4)).join(',');$('testhud').dataset.wheels=String(player.wheels.length);$('testhud').dataset.spin=player.wheels.map(w=>w.spin.rotation.x.toFixed(5)).join(',');$('testhud').dataset.steer=player.wheels.map(w=>w.pivot.rotation.y.toFixed(5)).join(',')}}}else if(garageOpen){showroomCamera(dt)}else{camera.clearViewOffset();const a=clock*.17,distance=11;camera.fov=67;camera.updateProjectionMatrix();camera.position.set(pos.x+Math.cos(a)*distance,4.5,pos.y+Math.sin(a)*distance);camera.lookAt(pos.x,.72,pos.y)}
  if(audio){const t=audio.ctx.currentTime;audio.gain.gain.setTargetAtTime(running&&soundOn?.045:0,t,.08);const rpm=engineRPM;audio.osc.frequency.setTargetAtTime(rpm/60*1.8,t,.055);audio.filter.frequency.setTargetAtTime(150+rpm*.17+(throttleNow?250:0),t,.08)}
  renderer.render(scene,camera)
 }

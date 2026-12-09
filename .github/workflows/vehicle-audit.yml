@@ -7,6 +7,7 @@ on:
       - 'assets/cars/**'
       - 'vehicle-rig.js'
       - 'vehicle-motion.mjs'
+      - 'chassis-physics.mjs'
       - 'external-cars.js'
       - 'game.js'
       - 'mobile.mjs'
@@ -42,6 +43,7 @@ jobs:
           node tests/portugal-layout.test.mjs
           node tests/mobile.test.mjs
           node tests/vehicle-motion.test.mjs
+          node tests/chassis-physics.test.mjs
       - name: Install browser and matching Three.js
         run: |
           npm install --no-save --ignore-scripts playwright@1.51.1 three@0.170.0

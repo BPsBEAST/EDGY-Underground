@@ -37,7 +37,7 @@ export function createExternalCars({note=()=>{},capacity=3}={}){
  function attach(vehicle,id,asset,color){
   detach();cache.delete(id);cache.set(id,asset);
   while(cache.size>capacity){const [key,old]=cache.entries().next().value;cache.delete(key);dispose(old.root)}
-  vehicle.g.scale.set(1,1,1);vehicle.body.add(asset.root);vehicle.wheels=asset.wheels;for(const w of vehicle.wheels){w.pivot.rotation.y=0;w.spin.rotation.x=0}vehicle.fitEffects?.(asset.dimensions);vehicle.body.visible=true;vehicle.g.visible=true;
+  vehicle.g.scale.set(1,1,1);vehicle.body.add(asset.root);vehicle.wheels=asset.wheels;for(const w of vehicle.wheels){w.pivot.rotation.y=0;w.spin.rotation.x=0;if(w.restY===undefined)w.restY=w.pivot.position.y;w.pivot.position.y=w.restY;w.suspension=0}vehicle.dimensions=asset.dimensions;vehicle.fitEffects?.(asset.dimensions);vehicle.body.visible=true;vehicle.g.visible=true;
   current={id,vehicle,asset};recolor(color);note('ready',asset.metrics);return true;
  }
  function select(vehicle,car,color){

@@ -188,3 +188,10 @@ All 11 current GLB JSON node and material trees have now been inspected. The R34
 - Conservative additional named-wheel discovery for non-skinned assets; existing four explicit layouts retained. Cars with merged/skinned/unverified wheel geometry remain static rather than being destructively modified.
 - Disable per-mesh frustum culling on imported vehicles; remove only identical shared static geometry/material/transform duplicates. Improve depth precision, road/ground effects depth bias and cross-road terrain tessellation to address possible flicker sources. No visual flicker-free certification yet.
 - Added wheel kinematics tests and browser driving screenshots/checks for each car. No new vehicle assets.
+
+## v0.6.7 — Chassis & Grip
+
+- Damped pitch, roll and heave derived from acceleration and cornering; independently mounted wheels compensate for chassis movement and local terrain. Static-wheel assets retain whole-car body motion only.
+- FWD power understeer, RWD power oversteer and AWD traction, with speed-dependent steering, handbrake slip and surface-dependent grip. Roadside gravel/grass reduces grip and speed; service forecourts remain paved.
+- Imported dimensions drive a three-disc vehicle footprint and swept collision checks, with contact sliding instead of repeated bounce. Road/river bounds preserved. Arcade approximation: no full rigid-body damage or independent wheel collision.
+- Added deterministic chassis, tire and collision tests. Browser validation pending.
