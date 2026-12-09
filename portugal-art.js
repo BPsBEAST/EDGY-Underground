@@ -1,4 +1,4 @@
-import {STREETS,ROUNDABOUT,PLOTS,LANDMARKS,roadClearance,streetDistance,nearestRoad} from './portugal-layout.mjs';
+import {STREETS,ROUNDABOUT,PLOTS,LANDMARKS,roadClearance,streetDistance,nearestRoad,scenicHeight} from './portugal-layout.mjs?v=063';
 export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGlow}){
  // Static mesh batches: hundreds of architectural details with a small number of draw calls.
  const root=new T.Group();scene.add(root);
@@ -21,6 +21,18 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
   tmp.position.set(x,y,z);tmp.rotation.set(0,ry,0);tmp.scale.set(w,h,d);tmp.updateMatrix();b.matrices.push(tmp.matrix.clone());
  }
  const box=(m,x,y,z,w,h,d,ry=0)=>add(cube,m,x,y,z,w,h,d,ry);
+ // Extend the visual world past the driveable region with rolling northern hills.
+ const hillMat=mat(0x465640,{roughness:1,vertexColors:true});
+ for(const [lo,hi] of [[-480,180],[220,840]]){
+  const geo=new T.PlaneGeometry(hi-lo,960,90,120);geo.rotateX(-Math.PI/2);geo.translate((lo+hi)/2,0,0);
+  const pos=geo.attributes.position,colors=[],c=new T.Color();
+  for(let i=0;i<pos.count;i++){
+   const x=pos.getX(i),z=pos.getZ(i),h=scenicHeight(x,z);pos.setY(i,h);
+   const v=.82+.13*Math.sin(x*.055+z*.039)+.05*Math.cos(z*.13);
+   c.setRGB(v,v*(.94+.06*Math.sin(z*.023)),v*.86);colors.push(c.r,c.g,c.b);
+  }
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();root.add(new T.Mesh(geo,hillMat));
+ }
  function ribbon(street,half,y,material){
   const p=street.points,v=[],uv=[],idx=[];
   for(let i=0;i<p.length;i++){
@@ -66,12 +78,39 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
  add(cylinder,stone,rr.x,.16,rr.z,rr.island*2,.3,rr.island*2);
  add(cylinder,green,rr.x,.33,rr.z,rr.island*1.7,.12,rr.island*1.7);
  colliders.push({x:rr.x,z:rr.z,w:rr.island+1,d:rr.island+1});
- function tree(x,z,h=5){
-  box(trunk,x,h*.25,z,.35,h*.5,.35);add(crown,green,x,h*.72,z,h*.68,h*.8,h*.68);add(crown,green2,x+.7,h*.80,z-.4,h*.45,h*.55,h*.45);
+ function tree(x,z,h=5,y=0){
+  box(trunk,x,y+h*.25,z,.35,h*.5,.35);add(crown,green,x,y+h*.72,z,h*.68,h*.8,h*.68);add(crown,green2,x+.7,y+h*.80,z-.4,h*.45,h*.55,h*.45);
  }
- tree(rr.x,rr.z,6);
+ // A small granite monument replaces the generic central tree.
+ box(granite,rr.x,.78,rr.z,2.4,.8,2.4);box(trim,rr.x,2.05,rr.z,.85,1.8,.85);box(trim,rr.x,2.8,rr.z,1.65,.28,.35);
+ // Low stone boundaries (no road reaches them), with vegetation softening the horizon.
+ for(const x of [-176,536])for(let z=-173;z<=173;z+=8){
+  box(granite,x,.49,z,.75,.98,8.05);box(stone,x,1.01,z,.95,.18,8.05);
+ }
+ for(const z of [-176,176])for(const [lo,hi] of [[-176,178],[222,536]])for(let x=lo;x<hi;x+=8){
+  const w=Math.min(8,hi-x);box(granite,x+w/2,.49,z,w,.98,.75);box(stone,x+w/2,1.01,z,w,.18,.95);
+ }
  for(let i=0;i<PLOTS.length;i++){
   const p=PLOTS[i],{x,z,w,d,floors,kind}=p,base=.18,h=floors*(kind==='workshop'?4.3:3.05),front=p.facing;
+  if(kind==='meet'){
+   const nr=nearestRoad(x,z),dx=nr.x-x,dz=nr.z-z,dist=Math.hypot(dx,dz),ang=Math.atan2(dx,dz);
+   // Flush apron and driveway; no building collider on the parking lot.
+   box(roadSide,x,.006,z,w+2,.04,d+2);box(asphalt,x,.033,z,w,.025,d);
+   box(asphalt,(x+nr.x)/2,.023,(z+nr.z)/2,5,.018,dist,ang);
+   for(let k=-2;k<=2;k++)box(white,x+k*w/5,.052,z-d*.25,.09,.014,d*.38);
+   const board=sign('ENCONTRO CAVALUM','#72def4',8);board.position.set(x,2.8,z+d/2);root.add(board);box(iron,x,1.25,z+d/2,.15,2.5,.15);
+   continue;
+  }
+  if(kind==='chapel'){
+   box(paving,x,.08,z,w+2.2,.16,d+2.2);
+   box(trim,x,2.7,z,w,5.4,d);box(granite,x,.45,z,w+.15,.9,d+.15);add(roofGeo,tile[p.roof],x,5.4,z,w+.7,2.8,d+.6);
+   const tx=x-w*.27,tz=z+d*.25;
+   box(granite,tx,4.7,tz,2.8,9.4,2.8);box(iron,tx,7.9,tz+1.43,1.05,1.4,.07);add(roofGeo,tile[2],tx,9.4,tz,3.2,1.8,3.2);
+   box(iron,tx,11.65,tz,.15,.9,.15);box(iron,tx,11.76,tz,.70,.13,.15);
+   box(granite,x,1.65,z+d/2+.1,2,3.3,.22);box(door,x,1.36,z+d/2+.24,1.5,2.72,.1);
+   for(const s of [-1,1]){box(trim,x+s*w*.32,3.1,z+d/2+.07,1.1,1.85,.16);box(lit,x+s*w*.32,3.1,z+d/2+.18,.78,1.45,.08)}
+   colliders.push({x,z,w:w/2+1.5,d:d/2+1.5});continue;
+  }
   box(paving,x,.08,z,w+2.2,.16,d+2.2);
   box(kind==='workshop'?stone:palette[p.color],x,base+h/2,z,w,h,d);
   box(granite,x,base+.30,z,w+.14,.60,d+.14);
@@ -106,6 +145,19 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
  }
  // Trees and small green spaces between roads and buildings; keep roads and collision margins open.
  let seed=91;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+ // Exterior pine/oak woodland and terraced-looking rows on the surrounding hills.
+ for(let i=0;i<580;i++){
+  const x=-420+rnd()*1200,z=-420+rnd()*840;
+  if(x>174&&x<226||x>-185&&x<545&&Math.abs(z)<185)continue;
+  tree(x,z,4.2+rnd()*5,scenicHeight(x,z));
+ }
+ const crop=mat(0x68774a,{roughness:1}),soil=mat(0x5a4b39);
+ for(const [cx,cz] of [[-240,-90],[-255,120],[80,-255],[365,255],[610,-100],[610,130]]){
+  for(let j=0;j<7;j++)for(let k=0;k<8;k++){
+   const x=cx+j*5-15,z=cz+k*5-18;const y=scenicHeight(x,z);
+   box(soil,x,y+.10,z,3.8,.20,4.7);box(crop,x,y+.43,z,1.5,.55,4.4);
+  }
+ }
  for(let i=0;i<420;i++){
   const x=-171+rnd()*702,z=-169+rnd()*338;
   if(x>173&&x<227||roadClearance(x,z)<3.5||PLOTS.some(p=>Math.abs(p.x-x)<p.w/2+4&&Math.abs(p.z-z)<p.d/2+4)||Math.hypot(x-360,z)<18)continue;

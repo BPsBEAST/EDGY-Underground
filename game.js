@@ -4,8 +4,8 @@ import {createExternalCars} from './external-cars.js?v=055c';
 import {CARS} from './career.js?v=053';
 import {drivetrain,stepLongitudinal,transmission} from './driving.js?v=054';
 import {DISTRICTS,districtAt,discoverAt,blockHeight,WORLD,RIVER,ROAD_X,ROAD_Z,BRIDGES,CITIES,cityAt,bridgeAt,worldBlocked} from './city-layout.mjs?v=061';
-import {STREETS,ROUNDABOUT,LANDMARKS,discoverStreet} from './portugal-layout.mjs?v=062';
-import {buildPortugal} from './portugal-art.js?v=062';
+import {STREETS,ROUNDABOUT,LANDMARKS,MEET,discoverStreet} from './portugal-layout.mjs?v=063';
+import {buildPortugal} from './portugal-art.js?v=063';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -31,9 +31,9 @@ const terrain=mat(0x414c3b,{roughness:1});
 box(scene,terrain,360,.3,360,0,-.17,0);
 box(scene,terrain,320,.3,360,380,-.17,0);
 const riverMat=mat(0x163b57,{metalness:.48,roughness:.27,emissive:0x12304d,emissiveIntensity:.65});
-box(scene,riverMat,40,.2,360,200,-1.7,0);
+box(scene,riverMat,40,.2,960,200,-1.7,0);
 const bank=mat(0x38414e),bridgeSteel=mat(0x596a80,{metalness:.6});
-for(const x of [180.35,219.65])box(scene,bank,.7,1.7,360,x,-.85,0);
+for(const x of [180.35,219.65])box(scene,bank,.7,1.7,960,x,-.85,0);
 const waterGlints=new T.InstancedMesh(unit,new T.MeshBasicMaterial({color:0x65b9db,transparent:true,opacity:.18}),80);
 const ripple=new T.Object3D();
 for(let i=0;i<80;i++){ripple.position.set(182+rand()*36,-1.585,-178+rand()*356);ripple.scale.set(2+rand()*7,.012,.08+rand()*.16);ripple.updateMatrix();waterGlints.setMatrixAt(i,ripple.matrix)}
@@ -69,9 +69,6 @@ for(const x of [177.5,222.5])for(const [lo,hi] of [[-178,-132],[-108,-12],[12,10
 }
 const startSign=sign('MIDNIGHT CIRCUIT','#32e7ff',14);startSign.position.set(1,8,120);startSign.rotation.y=Math.PI/2;scene.add(startSign);for(const z of [108,132])box(scene,pole,.35,8,.35,1,4,z);
 for(let i=0;i<12;i++)box(scene,i%2?dark:white,.8,.026,1.5,1,.032,111.75+i*1.5);
-// Decorative neon billboards and boundary barriers.
-for(let i=0;i<4;i++){const x=i%2?174:-174,z=i<2?174:-174;box(scene,neonC,4,.4,4,x,.3,z)}
-const rail=mat(0x697287,{metalness:.6});for(const s of [-1,1]){box(scene,rail,358,.7,.5,0,.35,s*178);box(scene,rail,318,.7,.5,380,.35,s*178)}for(const x of [-178,538])box(scene,rail,.5,.7,354,x,.35,0);
 const route=[[0,120],[120,120],[120,0],[120,-120],[0,-120],[-120,-120],[-120,0],[-120,120],[0,120]].map(([x,z])=>new T.Vector2(x,z));
 const checkpoint=new T.Group();const ring=new T.Mesh(new T.TorusGeometry(5.8,.12,8,48),neonC);ring.position.y=5.8;checkpoint.add(ring);for(const x of [-7,7])box(checkpoint,neonC,.23,5.8,.23,x,2.9,0);scene.add(checkpoint);checkpoint.visible=false;
 // Lofted original coupe: cross sections describe a tapered, sculpted body.
@@ -197,6 +194,7 @@ function drawMap(){
  for(const s of STREETS){ctx.lineWidth=Math.max(2,s.half*scale*1.55);ctx.beginPath();s.points.forEach((p,i)=>{const [x,y]=project(...p);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke()}
  const [cx,cy]=project(ROUNDABOUT.x,ROUNDABOUT.z);ctx.beginPath();ctx.arc(cx,cy,ROUNDABOUT.radius*scale*.72,0,TAU);ctx.lineWidth=4;ctx.stroke();
  for(const b of BRIDGES){const [x,y]=project(RIVER.west,b.z);ctx.strokeStyle='#a1ccde';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x-1,y);ctx.lineTo(x+40*scale+1,y);ctx.stroke()}
+ if(MEET){const [mx,my]=project(MEET.x,MEET.z);ctx.fillStyle='#72def4';ctx.fillRect(mx-3,my-3,6,6);ctx.font='bold 6px sans-serif';ctx.fillStyle='#101620';ctx.textAlign='center';ctx.fillText('P',mx,my+2)}
  ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillStyle='#f0badc';ctx.fillText('SANTA MARTA',93,19);ctx.fillStyle='#a8e7ff';ctx.fillText('PENAFIEL',267,19);
  ctx.save();const [tx,ty]=project(200,54);ctx.translate(tx,ty);ctx.rotate(-Math.PI/2);ctx.font='bold 9px sans-serif';ctx.fillStyle='#9ddcff';ctx.fillText('RIO CAVALUM',0,3);ctx.restore();
  if(mode==='free')for(const l of LANDMARKS){const d=DISTRICTS.find(d=>d.id===l.id),[x,y]=project(l.x,l.z);ctx.strokeStyle=d.color;ctx.fillStyle=cityVisited.has(d.id)?d.color:'#111526';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y-4);ctx.lineTo(x+4,y);ctx.lineTo(x,y+4);ctx.lineTo(x-4,y);ctx.closePath();ctx.fill();ctx.stroke()}

@@ -161,3 +161,10 @@ All 11 current GLB JSON node and material trees have now been inspected. The R34
 - Replaced block towers with varied plaster and granite houses, terracotta pitched roofs, apartment balconies, shopfronts and workshops. Static meshes are instanced by geometry/material to control draw calls.
 - Green terrain, trees, pavements, Portuguese-style white road markings, warm streetlights, local names and a minimap based on the same road geometry.
 - Plot clearance tests protect roads, bridge lanes and the existing circuit. Elevation remains flat; there is no real water simulation or traffic. Browser visual/performance verification is required.
+
+## v0.6.3 — Connected Countryside
+
+- Closed peripheral routes link every previously open road end in Santa Marta and Penafiel. All 55 street segments belong to one connected network; test asserts both ends of each segment connect, and all centerline samples stay inside playable bounds.
+- Rolling decorative hills, woodland, agricultural rows and extended river cover the scenery beyond the map; low stone walls mark the playable limit instead of metal barriers.
+- Granite chapel, roundabout monument and an accessible Cavalum car-meet parking lot (marked P on minimap). The parking lot is open for free roam; no event mechanics yet.
+- Playable roads remain flat and the world bounds, original race and career are unchanged. Hills outside the boundary are scenery only. Browser visual/performance verification pending.

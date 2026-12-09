@@ -13,25 +13,43 @@ function smooth(points){
 }
 const road=(id,half,points,curved=false)=>({id,half,points:curved?smooth(points):points});
 const eastNodes=[
- [[240,-120],[350,-103],[475,-135],[540,-117]],
- [[240,0],[360,0],[470,24],[540,10]],
- [[240,120],[345,137],[465,108],[540,132]]
+ [[240,-120],[350,-103],[475,-135],[512,-117]],
+ [[240,0],[360,0],[470,24],[512,10]],
+ [[240,120],[345,137],[465,108],[512,132]]
 ];
 export const STREETS=[
- ...[-120,0,120].map(x=>road('santa-ns-'+x,10,[[x,-180],[x,180]])),
- ...ROAD_Z.map(z=>road('cross-'+z,10,[[-180,z],[240,z]])),
+ ...[-120,0,120].map(x=>road('santa-ns-'+x,10,[[x,-153],[x,153]])),
+ ...ROAD_Z.map(z=>road('cross-'+z,10,[[-153,z],[240,z]])),
  ...eastNodes.flatMap((row,i)=>row.slice(1).map((b,j)=>{
   const a=row[j],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2+([1,-1,1][(i+j)%3])*(j===0?12:19)];
   return road('penafiel-ew-'+i+'-'+j,8,[a,mid,b],true);
  })),
  ...[0,1,2].flatMap(j=>[
-  road('penafiel-north-'+j,7,[ [eastNodes[0][j][0]+(j===0?4:12),-180],eastNodes[0][j]],false),
+  road('penafiel-north-'+j,7,[ [eastNodes[0][j][0]+(j===0?4:12),-153],eastNodes[0][j]],false),
   ...[0,1].map(i=>{
    const a=eastNodes[i][j],b=eastNodes[i+1][j];
    return road('penafiel-ns-'+j+'-'+i,7,[a,[(a[0]+b[0])/2+(j%2?25:-12),(a[1]+b[1])/2],b],true);
   }),
-  road('penafiel-south-'+j,7,[eastNodes[2][j],[eastNodes[2][j][0]+(j%2?-15:8),180]])
+  road('penafiel-south-'+j,7,[eastNodes[2][j],[eastNodes[2][j][0]+(j%2?-15:8),153]])
  ]),
+ // Closed perimeter loops, inset from the playable boundary.
+ ...[-153,153].flatMap(z=>[
+  road('santa-outer-west-'+z,6.5,[[-153,z<0?-120:120],[-148,z],[-120,z]],true),
+  road('santa-outer-mid-a-'+z,7,[[-120,z],[-64,z+(z<0?-5:5)],[0,z]],true),
+  road('santa-outer-mid-b-'+z,7,[[0,z],[64,z+(z<0?5:-5)],[120,z]],true),
+  road('santa-outer-east-'+z,6.5,[[120,z],[152,z<0?-143:143],[153,z<0?-120:120],[120,z<0?-120:120]],true)
+ ]),
+ ...[[-120,0],[0,120]].map(([a,b])=>road('santa-west-ring-'+a,6.5,[[-153,a],[-160,(a+b)/2],[-153,b]],true)),
+ // North/south ring links join the existing eastern connectors at their exact endpoints.
+ ...[-153,153].flatMap(z=>{
+  const i=z<0?0:2,ends=[0,1,2].map(j=>[eastNodes[i][j][0]+(z<0?(j===0?4:12):(j%2?-15:8)),z]);
+  return [
+   ...ends.slice(1).map((b,j)=>road('penafiel-ring-'+z+'-'+j,6.5,[ends[j],[(ends[j][0]+b[0])/2,z+(z<0?-5:5)],b],true)),
+   road('penafiel-ring-corner-'+z,6.5,[ends[2],[512,z],[512,eastNodes[i][3][1]]],true),
+   road('penafiel-ring-west-'+z,6, [ends[0],[233,z<0?-141:141],eastNodes[i][0]],true)
+  ];
+ }),
+ ...[[0,1],[1,2]].map(([a,b])=>road('penafiel-ring-east-'+a,7,[eastNodes[a][3],[519,(eastNodes[a][3][1]+eastNodes[b][3][1])/2],eastNodes[b][3]],true)),
  road('rua-da-igreja',4.5,[[-120,-65],[-89,-78],[-65,-52],[-32,-40],[0,-55]],true),
  road('rua-das-flores',4.5,[[0,-88],[34,-70],[48,-35],[83,-29],[120,-46]],true),
  road('rua-da-estacao',4.5,[[-120,52],[-85,44],[-61,70],[-30,84],[0,62]],true),
@@ -76,6 +94,19 @@ export function makePlots(){
  return plots;
 }
 export const PLOTS=makePlots();
+function choosePlot(tx,tz,excluded=[]){
+ return PLOTS.filter(p=>!excluded.includes(p)&&p.w>=10&&p.d>=9).sort((a,b)=>Math.hypot(a.x-tx,a.z-tz)-Math.hypot(b.x-tx,b.z-tz))[0];
+}
+export const MEET=choosePlot(265,45);
+export const CHAPEL=choosePlot(-55,-35,[MEET]);
+if(MEET)MEET.kind='meet';
+if(CHAPEL)CHAPEL.kind='chapel';
+export function scenicHeight(x,z){
+ const outside=Math.max(0,-180-x,x-540,Math.abs(z)-180),t=Math.min(1,outside/95),fade=t*t*(3-2*t);
+ const waves=22+17*Math.sin(x*.014+z*.011)+12*Math.cos(x*.023-z*.016)+9*Math.sin(z*.036);
+ const bank=Math.min(1,Math.max(0,(Math.abs(x-200)-20)/52));
+ return -.24+fade*bank*Math.max(4,waves);
+}
 export const LANDMARKS=DISTRICTS.map(d=>{const p=nearestRoad(d.landmark.x,d.landmark.z);return {...d.landmark,id:d.id,x:p.x,z:p.z}});
 export function discoverStreet(x,z,visited,radius=18){
  const p=LANDMARKS.find(l=>!visited.has(l.id)&&Math.hypot(x-l.x,z-l.z)<=radius);
