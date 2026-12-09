@@ -1,0 +1,51 @@
+name: Vehicle browser audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'assets/cars/**'
+      - 'vehicle-rig.js'
+      - 'external-cars.js'
+      - 'game.js'
+      - 'garage.js'
+      - 'career.js'
+      - 'driving.js'
+      - 'index.html'
+      - 'tests/**'
+      - '.github/workflows/vehicle-audit.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vehicle-audit-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Logic checks
+        run: |
+          node tests/career.test.mjs
+          node tests/driving.test.mjs
+      - name: Install browser and matching Three.js
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.51.1 three@0.170.0
+          npx playwright install --with-deps chromium
+      - name: Render roster and test driving
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 > /tmp/edgy-server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
+          node tests/vehicle-browser-audit.mjs
+      - name: Upload screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vehicle-browser-audit
+          path: test-results/vehicle-audit/
+          if-no-files-found: warn
+          retention-days: 7
