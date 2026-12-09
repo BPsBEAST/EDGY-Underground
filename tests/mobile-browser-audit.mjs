@@ -37,6 +37,16 @@ try{
  assert(await page.locator('[data-key="ArrowLeft"]').evaluate(e=>e.classList.contains('pressed')),'steering touch not held');
  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  assert(Number(await page.locator('#speed').textContent())>0,'no acceleration');
+ // Verify a real two-finger gesture on the world, not just the driving buttons.
+ await page.locator('#touchreset').tap();
+ await page.waitForFunction(()=>Number(document.querySelector('#testhud').dataset.cameraZoom)===1);
+ const touch=(x,y,id)=>({x,y,id});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch(150,410,3),touch(240,410,4)]});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[touch(110,410,3),touch(280,410,4)]});
+ await page.waitForFunction(()=>Number(document.querySelector('#testhud').dataset.cameraZoom)<.95);
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ await page.locator('#touchreset').tap();
+ await page.waitForFunction(()=>Number(document.querySelector('#testhud').dataset.cameraZoom)===1);
  await page.screenshot({path:resolve(dir,'mobile-driving-portrait.png')});
  await page.setViewportSize({width:844,height:390});await page.waitForTimeout(700);
  await page.screenshot({path:resolve(dir,'mobile-driving-landscape.png')});
