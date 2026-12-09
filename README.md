@@ -97,3 +97,12 @@ In repository Settings → Pages, select **Deploy from a branch**, **main**, **/
 Arcade handling rather than a full rigid-body vehicle physics engine. Opponents still follow waypoints with speed and lane adjustments; contact response is simplified and only affects the player. Vehicle models are procedural low-poly originals, with four individually sculpted models and six generic concepts; audio is synthesized and not recorded engine audio. No multiplayer or account system yet; career is local and limited to race payouts, reputation and garage upgrades. Browser compatibility and handling need playtesting.
 
 This repository contains an independent game prototype; no commercial racing-game assets are bundled.
+
+## v0.5.0 — Garage experience
+
+- 15 catalog vehicles, all matched to uploaded GLB files in the manifest.
+- Loading status and retry replace temporary procedural car previews; races wait for imported player and rival models.
+- Recent-model cache (three player assets), cancellation of superseded downloads, and disposal on eviction.
+- Drag to rotate, scroll to zoom, keyboard arrows, reset and optional auto rotation in the showroom.
+- Eclipse and Escort retired pending suitable models. Fiesta Mk3 is reserved until a suitable model exists; the Mk2 temporarily inherits Pinto Edition stats. Retired purchases/upgrades refunded and existing Mk3 ownership migrated once.
+- Verified module syntax, catalog/asset consistency and loader state transitions with mock objects; actual browser graphics and performance still require playtesting. Imported wheels are not yet individually animated.
