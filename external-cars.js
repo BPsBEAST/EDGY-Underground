@@ -48,7 +48,9 @@ export function createExternalCars({note=()=>{},capacity=3}={}){
     if(!Number.isFinite(size.z)||size.z<=0||size.y<=0)throw Error('Invalid vehicle bounds');
     const scale=(Number(entry.length)||4.5)/size.z;
     const wrapper=new T.Group();wrapper.add(aligned);aligned.scale.setScalar(scale);aligned.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
-    const paint=new Set();root.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m?.color&&!m.map&&/^(car[_ .-]?body[_ .-]?paint|body[_ .-]?paint|paint|carosserie|carpaint)(?:[_. -].*|[0-9]+)?$/i.test(m.name||''))paint.add(m)}});
+    // Explicit, untextured paint materials found in the current GLB metadata.
+    const extraPaint={gt3rs:['Paint11Mtl','Paint1Mtl','Paint21Mtl','Paint2Mtl'],gc8:['Body1Mtl']}[car.id]||[];
+    const paint=new Set();root.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m?.color&&!m.map&&(extraPaint.includes(m.name)||/^(car[_ .-]?body[_ .-]?paint|body[_ .-]?paint|paint|carosserie|carpaint)(?:[_. -].*|[0-9]+)?$/i.test(m.name||'')))paint.add(m)}});
     wrapper.updateMatrixWorld(true);const dimensions={length:size.z*scale,width:size.x*scale,height:size.y*scale};
     const wheels=identifyWheels(wrapper,dimensions.length,dimensions.width,car.id);
     const metrics={...assetMetrics(wrapper,data.byteLength,paint,performance.now()-started),wheels:wheels.length};const result=attach(vehicle,car.id,{root:wrapper,paint,metrics,wheels,dimensions},task.color);root=null;return result;

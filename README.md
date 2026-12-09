@@ -137,3 +137,5 @@ This repository contains an independent game prototype; no commercial racing-gam
 - Explicit wheel layouts for those four models; wheel/tire/disc meshes rotate independently of brake calipers. A geometry symmetry check and transform check must still pass at runtime. Pre-turned wheel axes are estimated from tire vertices; static fallback remains mandatory if validation fails.
 - Unverified vehicles remain static instead of being modified by name guessing. The S13 secondary paint material name is recognized.
 - No new vehicle files, no city changes. Full WebGL/visual inspection remains required before declaring the roster complete.
+
+All 11 current GLB JSON node and material trees have now been inspected. The R34 is skinned and is not modified by the wheel rig; GT3 RS and GC8 have additional explicitly recognized untextured body paint materials. See `asset-report.json` for current asset sizes and per-car review notes. Visual approval is still pending for every car.
