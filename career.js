@@ -15,7 +15,8 @@ export const CARS=[
  {id:'e92',name:'BMW M3 E92',type:'RWD · Coupe',price:68000,rep:900,speed:74,accel:19.5,grip:13,color:0x3877ea,shape:[1.06,1.03,1.09]},
  {id:'g80',name:'BMW M3 Competition G80',type:'AWD · Sedan',price:105000,rep:1350,speed:79,accel:21.5,grip:14.5,color:0x8bc441,shape:[1.13,1.13,1.11]},
  {id:'escort',name:'Ford Escort RS Cosworth',type:'AWD · Hatchback',price:31000,rep:350,speed:56,accel:15.8,grip:11.8,color:0xe8e8ed,shape:[.96,1.14,.91]},
- {id:'fiesta93',name:'Ford Fiesta 1.1 (1993) — Pinto Edition',type:'FWD · LEGENDARY',price:200000,rep:2200,speed:105,accel:34,grip:22,nitroBonus:38,color:0x29bddd,shape:[.86,1.13,.81]}
+ {id:'fiesta93',name:'Ford Fiesta 1.1 (1993) — Pinto Edition',type:'FWD · LEGENDARY',price:200000,rep:2200,speed:105,accel:34,grip:22,nitroBonus:38,color:0x29bddd,shape:[.86,1.13,.81]},
+ {id:'clio19',name:'Renault Clio 1.9 TDI — Autista Edition',type:'FWD · SPECIAL',price:76000,rep:1050,speed:71,accel:18.8,grip:12.7,nitroBonus:20,color:0xb8c4cf,shape:[.89,1.14,.86]}
 ];
 export const COLORS=[0x29bddd,0xef497b,0xf6a744,0xe8e8ed,0x292d38,0x8463d9,0x8bc441,0x3877ea];
 export const UPGRADES=[{id:'engine',name:'Engine',price:1800},{id:'tires',name:'Tires',price:1200},{id:'nitro',name:'Nitrous',price:1500}];
