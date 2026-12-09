@@ -10,15 +10,15 @@ function dispose(root){
 }
 function fallback(vehicle,visible){vehicle.body.visible=visible;for(const w of vehicle.wheels)w.pivot.visible=visible}
 export function createExternalCars({note=()=>{}}={}){
- let generation=0,current=null,pendingId=null,pendingVehicle=null;
+ let generation=0,current=null,pendingId=null,pendingVehicle=null,pendingColor=0xffffff;
  function release(){if(current){current.vehicle.g.remove(current.root);fallback(current.vehicle,true);dispose(current.root);current=null}}
  function recolor(color){
   if(!current)return;for(const m of current.paint)m.color.setHex(color);
  }
  async function select(vehicle,car,color){
-  if(current?.id===car.id&&current.vehicle===vehicle){recolor(color);note('IMPORTED 3D MODEL');return}
-  if(pendingId===car.id&&pendingVehicle===vehicle)return;
-  const token=++generation;pendingId=car.id;pendingVehicle=vehicle;release();fallback(vehicle,true);
+  if(current?.id===car.id&&current.vehicle===vehicle){vehicle.g.scale.set(1,1,1);recolor(color);note('IMPORTED 3D MODEL');return}
+  if(pendingId===car.id&&pendingVehicle===vehicle){pendingColor=color;return}
+  const token=++generation;pendingId=car.id;pendingVehicle=vehicle;pendingColor=color;release();fallback(vehicle,true);
   try{
    const entry=(await manifest())[car.id];if(token!==generation)return;
    if(!entry||!/^[-a-z0-9]+\.glb$/i.test(entry.file))return;
@@ -33,7 +33,7 @@ export function createExternalCars({note=()=>{}}={}){
    const length=Number(entry.length)||4.5,scale=length/size.z;
    const wrapper=new T.Group();wrapper.add(aligned);aligned.scale.setScalar(scale);aligned.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
    const paint=new Set();root.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m?.color&&!m.map&&/^(car[_ .-]?body[_ .-]?paint|body[_ .-]?paint|paint|carosserie|carpaint)(?:[_. -].*)?$/i.test(m.name||''))paint.add(m)}});
-   current={id:car.id,vehicle,root:wrapper,paint};vehicle.g.scale.set(1,1,1);vehicle.g.add(wrapper);fallback(vehicle,false);recolor(color);note('IMPORTED 3D MODEL');
+   current={id:car.id,vehicle,root:wrapper,paint};vehicle.g.scale.set(1,1,1);vehicle.g.add(wrapper);fallback(vehicle,false);recolor(pendingColor);note('IMPORTED 3D MODEL');
   }catch(e){if(token===generation){fallback(vehicle,true);note('CONCEPT MODEL · IMPORT FAILED');console.warn('Vehicle import',car.id,e)}}
   finally{if(token===generation){pendingId=null;pendingVehicle=null}}
  }
