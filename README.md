@@ -106,3 +106,10 @@ This repository contains an independent game prototype; no commercial racing-gam
 - Drag to rotate, scroll to zoom, keyboard arrows, reset and optional auto rotation in the showroom.
 - Eclipse and Escort retired pending suitable models. Fiesta Mk3 is reserved until a suitable model exists; the Mk2 temporarily inherits Pinto Edition stats. Retired purchases/upgrades refunded and existing Mk3 ownership migrated once.
 - Verified module syntax, catalog/asset consistency and loader state transitions with mock objects; actual browser graphics and performance still require playtesting. Imported wheels are not yet individually animated.
+
+## v0.5.2 — Replacement model review
+
+- Replaced Skyline R34 and 992 GT3 RS with the new uploaded GLBs, retaining career IDs and stats. Asset metadata and hashes verified; Porsche alignment estimated from actual tire geometry. Both still require browser visual/drive verification.
+- Temporarily retired RX-7, E60 and G80 due to reported defects. Refunds include purchased upgrades. Fiesta Pinto Edition is reserved, preserving ownership and upgrades until the original replacement is uploaded.
+- 11 selectable cars; rival pool uses E46, E92 and Supra to avoid loading the complex R34 rig in every race.
+- Removed superseded assets, duplicate root files and source ZIPs from the current branch; original commits retain their data. No procedural fallback vehicles.

@@ -1,7 +1,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {setupGarage} from './garage.js?v=051';
-import {createExternalCars} from './external-cars.js?v=051';
-import {CARS} from './career.js?v=051';
+import {setupGarage} from './garage.js?v=052';
+import {createExternalCars} from './external-cars.js?v=052';
+import {CARS} from './career.js?v=052';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -86,7 +86,7 @@ const player=createVehicleRig(0x29bddd);
 let steering=0,boosting=false,nitroLocked=false,driftChain=0,driftTotal=0,impact=0,lastSkid=null;let pos=new T.Vector2(0,120),vel=new T.Vector2(),heading=Math.PI/2,nitro=100,view=0,mode='menu',running=false,race=null,clock=0,keys=new Set(),soundOn=false,audio=null,best=null;
 try{best=Number(localStorage.getItem('edgy-midnight-best'))||null}catch{}
 let garageOpen=false,performanceStats,startPending=false,startGeneration=0;
-const botIds=['e46','r34','a80'];
+const botIds=['e46','e92','a80'];
 const format=t=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0');
 function showBest(){$('best').textContent='PERSONAL BEST · '+(best?format(best):'—')}showBest();
 const bots=[0xef497b,0xf6a744,0xa989ff].map((c,i)=>({...createVehicleRig(c),p:new T.Vector2(),idx:1,h:Math.PI/2,speed:0,maxSpeed:34+i*2.2,finish:null}));

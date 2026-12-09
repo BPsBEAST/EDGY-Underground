@@ -1,4 +1,4 @@
-import {CARS,COLORS,UPGRADES,load,save,buy,select,upgrade,stats,reward} from './career.js?v=051';
+import {CARS,COLORS,UPGRADES,load,save,buy,select,upgrade,stats,reward} from './career.js?v=052';
 const $=id=>document.getElementById(id);
 const money=n=>'$'+n.toLocaleString('en-US');
 export function setupGarage({apply,enter,exit}){
