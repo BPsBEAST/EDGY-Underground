@@ -9,16 +9,16 @@
 <body>
 <div id="world"></div>
 <div id="hud" hidden>
-  <div class="brand"><b>EDGY<span>UNDERGROUND</span></b><small> MIDNIGHT DISTRICT / V0.1</small></div>
-  <div class="topright"><button id="sound" aria-label="Toggle engine sound">SOUND OFF</button><button id="pause">ESC · MENU</button></div>
-  <div class="objective"><div class="eyebrow" id="mode">FREE ROAM</div><h2 id="objective">Own the night.</h2><p id="raceinfo">Explore the city or press R to race.</p><div id="countdown"></div></div>
-  <div class="map"><canvas id="map" width="220" height="220"></canvas><div class="maplabel">MIDNIGHT DISTRICT <span>▲ N</span></div></div>
-  <div class="telemetry"><div class="speed"><span id="speed">000</span><small>KM/H</small></div><div class="gear">GEAR <b id="gear">N</b></div><div class="label">NITRO <span id="nitrotext">100%</span></div><div class="bar"><i id="nitro"></i></div><div class="label">RPM</div><div class="bar rpm"><i id="rpm"></i></div></div>
+  <div class="brand"><b>EDGY<span>UNDERGROUND</span></b><small> MIDNIGHT DISTRICT / V0.2</small></div>
+  <div class="topright"><button id="sound" aria-label="Toggle engine sound">SOUND OFF</button><button id="camera" aria-label="Change camera">CAM</button><button id="pause">ESC · MENU</button></div>
+  <div class="objective"><div class="eyebrow" id="mode">FREE ROAM</div><h2 id="objective">Own the night.</h2><p id="raceinfo">Explore the city or press R to race.</p><div id="countdown" aria-live="polite"></div></div>
+  <div id="nav" hidden><i>▲</i><span>0 M</span><small>NEXT CHECKPOINT</small></div><div class="map"><canvas id="map" width="220" height="220"></canvas><div class="maplabel">MIDNIGHT DISTRICT <span>▲ N</span></div></div>
+  <div class="telemetry"><div class="speed"><span id="speed">000</span><small>KM/H</small></div><div class="gear">GEAR <b id="gear">N</b></div><div class="label">NITRO <span id="nitrotext">100%</span></div><div class="bar"><i id="nitro"></i></div><div id="driftscore">DRIFT SCORE · 0</div><div class="label">RPM</div><div class="bar rpm"><i id="rpm"></i></div></div>
   <div class="controls">W A S D / ARROWS · DRIVE <span>SPACE · DRIFT</span> <span>SHIFT · NITRO</span> <span>C · CAMERA</span> <span>R · RACE</span> <span>BACKSPACE · RESET</span></div>
   <div id="touch"><div><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button></div><div><button data-key="Space">DRIFT</button><button data-key="ShiftLeft">N₂O</button><button data-key="ArrowDown">▼</button><button data-key="ArrowUp">▲</button></div></div>
 </div>
 <main id="menu">
-  <div class="menucontent"><div class="eyebrow"><i></i> EDGY GAMES / PROJECT 01</div><div class="title">EDGY<br><em>UNDERGROUND</em></div><div class="tagline">BUILD. RACE. DOMINATE.</div><p>Midnight District. Empty streets, neon lights and a city waiting to be conquered.</p><div class="menubuttons"><button class="primary" id="play">FREE ROAM <span>↗</span></button><button id="race">MIDNIGHT CIRCUIT <span>↗</span></button></div><div id="best">PERSONAL BEST · —</div><div class="version">DRIVING PROTOTYPE / 0.1.0<br>DESIGNED FOR KEYBOARD · TOUCH CONTROLS AVAILABLE</div></div>
+  <div class="menucontent"><div class="eyebrow"><i></i> EDGY GAMES / PROJECT 01</div><div class="title">EDGY<br><em>UNDERGROUND</em></div><div class="tagline">BUILD. RACE. DOMINATE.</div><p>Midnight District. Take the corners sideways, challenge the street racers and own the night.</p><div class="menubuttons"><button class="primary" id="play">FREE ROAM <span>↗</span></button><button id="race">MIDNIGHT CIRCUIT <span>↗</span></button></div><div id="best">PERSONAL BEST · —</div><div class="version">MIDNIGHT UPDATE / 0.2.0<br>DESIGNED FOR KEYBOARD · TOUCH CONTROLS AVAILABLE</div></div>
 </main>
 <div id="error" hidden></div>
 <noscript>Enable JavaScript to play EDGY Underground.</noscript>
