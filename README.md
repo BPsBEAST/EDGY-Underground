@@ -4,6 +4,16 @@
 
 An original browser-based 3D arcade racing game. The first prototype takes place in Midnight District, a procedural neon-lit city.
 
+## v0.4.0 — Car overhaul, phase one
+
+- Four distinct original low-poly meshes for the Nissan Silvia S13, BMW M3 E46, Nissan Skyline GT-R R34 and Toyota Supra A80.
+- Individual game-unit proportions, axle positions, wheel sizes, body sections, cabin geometry, front/rear fascia and spoiler layouts.
+- Fixed Silvia coupe headlights, E46 twin grille and quad exhaust, R34 circular tail lamps, Supra rounded fascia and arch wing.
+- Animated wheels use their own radii; selected models persist through garage selection, free roam and races. Three rivals use the new models.
+- Factory and presets separated into `vehicle-factory.js` and `vehicle-presets.js`. Cached model instances avoid recreating geometry on every selection.
+- The other six cars still use the generic concept mesh with different proportions. Career save format unchanged.
+- Geometry smoke-tested with a mocked Three.js interface; actual browser rendering requires playtesting.
+
 ## v0.3.0 — Garage update
 
 - Ten real-world vehicle names, represented by original generic procedural concept meshes with different proportions and colors, not licensed replicas.
@@ -84,6 +94,6 @@ In repository Settings → Pages, select **Deploy from a branch**, **main**, **/
 
 ## Prototype limitations
 
-Arcade handling rather than a full rigid-body vehicle physics engine. Opponents still follow waypoints with speed and lane adjustments; contact response is simplified and only affects the player. Vehicle models are procedural low-poly originals; audio is synthesized and not recorded engine audio. No multiplayer or account system yet; career is local and limited to race payouts, reputation and garage upgrades. Browser compatibility and handling need playtesting.
+Arcade handling rather than a full rigid-body vehicle physics engine. Opponents still follow waypoints with speed and lane adjustments; contact response is simplified and only affects the player. Vehicle models are procedural low-poly originals, with four individually sculpted models and six generic concepts; audio is synthesized and not recorded engine audio. No multiplayer or account system yet; career is local and limited to race payouts, reputation and garage upgrades. Browser compatibility and handling need playtesting.
 
 This repository contains an independent game prototype; no commercial racing-game assets are bundled.
