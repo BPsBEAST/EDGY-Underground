@@ -139,3 +139,10 @@ This repository contains an independent game prototype; no commercial racing-gam
 - No new vehicle files, no city changes. Full WebGL/visual inspection remains required before declaring the roster complete.
 
 All 11 current GLB JSON node and material trees have now been inspected. The R34 is skinned and is not modified by the wheel rig; GT3 RS and GC8 have additional explicitly recognized untextured body paint materials. See `asset-report.json` for current asset sizes and per-car review notes. Visual approval is still pending for every car.
+
+## v0.6.0 — Midnight City, phase one
+
+- Four distinct neighbourhoods: Neon Row, Skyline Quarter, Iron Works and After Hours. District-specific building heights, roof silhouettes, facade lighting and landmark signage.
+- Four discoverable landmarks on existing streets, with minimap markers and a live neighbourhood label. Discovery is session-only and grants no career reward.
+- Existing map footprint, circuit route, car assets, controls and career save are unchanged. This is a visual and exploration pass, not a larger road network; traffic and additional race routes are planned.
+- Run `node tests/city-layout.test.mjs` for deterministic map checks. Full browser rendering and driving verification are still required.
