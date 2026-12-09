@@ -11,7 +11,7 @@ export function setupGarage({apply,enter,exit}){
   $('garagewallet').textContent=money(state.cash)+' / '+state.rep+' REP · '+state.wins+' WINS';
  }
  function persist(){const ok=save(state,storage);sync();return ok}
- function applyActive(){const c=car(state.active);apply(c,state.owned[c.id],stats(c,state.owned[c.id]))}
+ function applyActive(){const c=car(state.active);return apply(c,state.owned[c.id],stats(c,state.owned[c.id]))}
  function render(message=''){
   const c=car(preview),o=state.owned[c.id],p=stats(c,o);
   apply(c,o,p);sync();
