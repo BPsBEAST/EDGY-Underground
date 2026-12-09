@@ -168,3 +168,10 @@ All 11 current GLB JSON node and material trees have now been inspected. The R34
 - Rolling decorative hills, woodland, agricultural rows and extended river cover the scenery beyond the map; low stone walls mark the playable limit instead of metal barriers.
 - Granite chapel, roundabout monument and an accessible Cavalum car-meet parking lot (marked P on minimap). The parking lot is open for free roam; no event mechanics yet.
 - Playable roads remain flat and the world bounds, original race and career are unchanged. Hills outside the boundary are scenery only. Browser visual/performance verification pending.
+
+## v0.6.4 — Cavalum Hills
+
+- Shared elevation field for terrain, roads, player/rival poses, checkpoint markers, skid marks and chase camera. Garage spawn and bridges stay level. Arcade grade affects acceleration modestly; not a full suspension or rigid-body model.
+- Added curved regional bypass in Penafiel and N106-inspired fictional signage. 56 street segments remain connected. This is a regional road, not a motorway.
+- Added fuel station and supermarket with map markers G and M; decorative traffic lights (no signal cycle or AI traffic yet). Fuel and shops do not yet have economic interactions.
+- Logic tests check elevations, bridge levels, street connectivity and grade (maximum sampled longitudinal grade 21.4%). Visual/performance and handling validation still required; no tunnel yet.

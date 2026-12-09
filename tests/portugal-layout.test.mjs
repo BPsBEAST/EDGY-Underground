@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {STREETS,PLOTS,LANDMARKS,ROUNDABOUT,MEET,CHAPEL,scenicHeight,roadClearance,streetDistance,discoverStreet} from '../portugal-layout.mjs';
+import {STREETS,PLOTS,LANDMARKS,ROUNDABOUT,MEET,CHAPEL,FUEL,MARKET,surfaceHeight,gradeAt,regionalRoad,scenicHeight,roadClearance,streetDistance,discoverStreet} from '../portugal-layout.mjs';
 import {worldBlocked,BRIDGES} from '../city-layout.mjs';
 assert.ok(STREETS.length>=25);
 assert.ok(PLOTS.length>=35);
@@ -29,3 +29,17 @@ console.log('Portuguese street plan passed: '+PLOTS.length+' buildings, '+STREET
  for(const s of STREETS)for(const p of s.points)assert.ok(!worldBlocked(...p),'street leaves playable region '+s.id);
  assert.ok(MEET&&CHAPEL&&MEET!==CHAPEL);assert.ok(scenicHeight(-280,50)>0);assert.ok(scenicHeight(0,0)<0);
  console.log('All '+STREETS.length+' streets connected; zero unconnected road endpoints.');
+
+assert.ok(FUEL&&MARKET&&new Set([MEET,CHAPEL,FUEL,MARKET]).size===4);
+assert.ok(surfaceHeight(-100,-95)>3);assert.ok(surfaceHeight(425,-85)>3);assert.equal(surfaceHeight(0,120),0);
+for(const b of BRIDGES)for(let x=165;x<=235;x++)assert.equal(surfaceHeight(x,b.z),0);
+let min=Infinity,max=-Infinity,maxGrade=0;
+for(const s of STREETS)for(let i=1;i<s.points.length;i++){
+ const a=s.points[i-1],b=s.points[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<1e-6)continue;
+ for(let j=0;j<=Math.ceil(d);j++){const f=j/Math.ceil(d),x=a[0]+(b[0]-a[0])*f,z=a[1]+(b[1]-a[1])*f;
+  const h=surfaceHeight(x,z);assert.ok(Number.isFinite(h)&&h>=0);min=Math.min(min,h);max=Math.max(max,h);maxGrade=Math.max(maxGrade,Math.abs(gradeAt(x,z,(b[0]-a[0])/d,(b[1]-a[1])/d)));
+ }
+}
+assert.ok(max-min>5);assert.ok(maxGrade<.32,'Grade too steep '+maxGrade);
+assert.ok(STREETS.some(s=>s.id==='via-regional-leste'&&regionalRoad(s.id)));
+console.log('Elevation and sites validated; max grade '+maxGrade.toFixed(3));

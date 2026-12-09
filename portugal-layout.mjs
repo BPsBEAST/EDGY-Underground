@@ -50,6 +50,7 @@ export const STREETS=[
   ];
  }),
  ...[[0,1],[1,2]].map(([a,b])=>road('penafiel-ring-east-'+a,7,[eastNodes[a][3],[519,(eastNodes[a][3][1]+eastNodes[b][3][1])/2],eastNodes[b][3]],true)),
+ road('via-regional-leste',7,[[350,-103],[385,-118],[425,-106],[475,-135]],true),
  road('rua-da-igreja',4.5,[[-120,-65],[-89,-78],[-65,-52],[-32,-40],[0,-55]],true),
  road('rua-das-flores',4.5,[[0,-88],[34,-70],[48,-35],[83,-29],[120,-46]],true),
  road('rua-da-estacao',4.5,[[-120,52],[-85,44],[-61,70],[-30,84],[0,62]],true),
@@ -101,6 +102,20 @@ export const MEET=choosePlot(265,45);
 export const CHAPEL=choosePlot(-55,-35,[MEET]);
 if(MEET)MEET.kind='meet';
 if(CHAPEL)CHAPEL.kind='chapel';
+export const FUEL=choosePlot(-95,63,[MEET,CHAPEL]),MARKET=choosePlot(417,38,[MEET,CHAPEL,FUEL]);
+if(FUEL)FUEL.kind='fuel';if(MARKET)MARKET.kind='market';
+const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+const flatSites=[{x:360,z:0,w:28,d:28},MEET,FUEL,MARKET].filter(Boolean);
+export function surfaceHeight(x,z){
+ const bank=ease((Math.abs(x-200)-48)/60),spawn=ease((Math.hypot(x,z-120)-32)/50);
+ const hill=(cx,cz,a,sx,sz)=>a*Math.exp(-(((x-cx)/sx)**2+((z-cz)/sz)**2));
+ const h=hill(-100,-95,8,90,75)+hill(-85,95,5,85,80)+hill(425,-85,11,100,100)+hill(460,105,7,90,95);
+ let k=1;for(const p of flatSites){const radius=Math.hypot(p.w/2,p.d/2)+3;k*=ease((Math.hypot(x-p.x,z-p.z)-radius)/43)}
+ return .76*h*bank*spawn*k;
+}
+export function gradeAt(x,z,dx,dz){return surfaceHeight(x+dx*.5,z+dz*.5)-surfaceHeight(x-dx*.5,z-dz*.5)}
+export function regionalRoad(id){return id==='cross--120'||id.startsWith('penafiel-ew-0-')||id==='via-regional-leste'}
+
 export function scenicHeight(x,z){
  const outside=Math.max(0,-180-x,x-540,Math.abs(z)-180),t=Math.min(1,outside/95),fade=t*t*(3-2*t);
  const waves=22+17*Math.sin(x*.014+z*.011)+12*Math.cos(x*.023-z*.016)+9*Math.sin(z*.036);
