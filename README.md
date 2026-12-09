@@ -4,6 +4,16 @@
 
 An original browser-based 3D arcade racing game. The first prototype takes place in Midnight District, a procedural neon-lit city.
 
+## v0.3.0 — Garage update
+
+- Ten real-world vehicle names, represented by original generic procedural concept meshes with different proportions and colors, not licensed replicas.
+- Dealership and owned vehicle selection, live orbit preview, free paint colors.
+- Starting budget $12,000; first vehicle must be purchased.
+- Race prizes and reputation unlocks; persistent local career and per-car upgrades.
+- Three upgrade levels each for engine, tires and nitrous, affecting arcade driving parameters.
+- Car names are used as references in this independent, unofficial non-commercial prototype. No manufacturer logos, official vehicle meshes or extracted game assets are included. No affiliation or endorsement is claimed; this notice is not a license.
+- All prices and performance figures are game-balancing values, not real vehicle specifications.
+
 ## v0.2.0 — Midnight update
 
 - Sculpted original coupe meshes, animated wheel assemblies, brake lights, headlight glow and nitro flames.
@@ -53,10 +63,10 @@ Touch controls are displayed on coarse-pointer devices. Sound can be toggled in 
 - Fixed-step driving simulation (120 Hz), separate render loop, exponential smoothing.
 - Planar velocity decomposition into longitudinal and lateral components, grip-dependent handling and simplified axis-aligned collision checks.
 - Seeded procedural geometry and window textures; waypoint-following opponents.
-- Browser localStorage for personal best; no accounts or server required.
+- Browser localStorage for personal best and career; no accounts or server required.
 - Web Audio oscillator for optional synthetic engine sound.
 
-`index.html` defines the UI; `style.css` styles it; `game.js` contains the scene, vehicle simulation, race controller, input, audio and HUD. The prototype is deliberately compact; future versions should split simulation, rendering and game state into modules and add automated tests.
+`index.html` defines the UI; `style.css` styles it; `game.js` contains the scene, vehicle simulation, race controller, input, audio and HUD. The career economy is separated into `career.js` and the garage UI into `garage.js`. Further simulation/rendering modularization and browser testing are planned.
 
 ## Deploy on GitHub Pages
 
@@ -66,7 +76,7 @@ In repository Settings → Pages, select **Deploy from a branch**, **main**, **/
 
 - [x] v0.1 — driving and basic circuit prototype
 - [x] v0.2 — initial handling, opponent steering, contact response and visual improvements; further race modes pending
-- [ ] v0.3 — garage, vehicle selection and upgrades
+- [x] v0.3 — garage, vehicle selection and basic upgrades
 - [ ] v0.4 — career, economy and reputation
 - [ ] v0.5 — expanded city, traffic and fictional police mechanics
 - [ ] v0.6 — server-authoritative multiplayer
@@ -74,6 +84,6 @@ In repository Settings → Pages, select **Deploy from a branch**, **main**, **/
 
 ## Prototype limitations
 
-Arcade handling rather than a full rigid-body vehicle physics engine. Opponents still follow waypoints with speed and lane adjustments; contact response is simplified and only affects the player. Vehicle models are procedural low-poly originals; audio is synthesized and not recorded engine audio. No multiplayer, account system, garage or career yet. Browser compatibility and handling need playtesting.
+Arcade handling rather than a full rigid-body vehicle physics engine. Opponents still follow waypoints with speed and lane adjustments; contact response is simplified and only affects the player. Vehicle models are procedural low-poly originals; audio is synthesized and not recorded engine audio. No multiplayer or account system yet; career is local and limited to race payouts, reputation and garage upgrades. Browser compatibility and handling need playtesting.
 
 This repository contains an independent game prototype; no commercial racing-game assets are bundled.
