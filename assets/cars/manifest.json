@@ -1,12 +1,4 @@
 {
-  "996": {
-    "file": "996.glb",
-    "title": "Porsche 911turbo 996- 2000",
-    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
-    "author": "i3bod (https://sketchfab.com/i3bod)",
-    "source": "https://sketchfab.com/3d-models/porsche-911turbo-996-2000-0aca89de30b94126bc7020109b2f3ef0",
-    "length": 4.43
-  },
   "s13": {
     "file": "s13.glb",
     "title": "1992 Nissan Silvia S13",
@@ -63,8 +55,8 @@
     "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
     "author": "Nieve5677 (https://sketchfab.com/iori308408)",
     "source": "https://sketchfab.com/3d-models/ford-fiesta-ii-3door-e6bbedd56a744d258036a02dd860115e",
-    "length": 3.65,
-    "pitch": -1.5707963267948966
+    "pitch": -1.5707963267948966,
+    "length": 3.65
   },
   "ek9": {
     "file": "ek9.glb",
@@ -80,8 +72,8 @@
     "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
     "author": "Lexyc16 (https://sketchfab.com/Lexyc16)",
     "source": "https://sketchfab.com/3d-models/mazda-rx-7-fd-d35ff630df614771b82e7b2f59035b1e",
-    "length": 4.28,
-    "pitch": -0.037659942711908645
+    "pitch": -0.037659942711908645,
+    "length": 4.28
   },
   "r34": {
     "file": "r34.glb",
@@ -90,6 +82,14 @@
     "author": "vecarz (https://sketchfab.com/heynic)",
     "source": "https://sketchfab.com/3d-models/nissan-skyline-r34-gtr-2002-wwwvecarzcom-03907515f2e24316b6fefa3ebdd4dd0a",
     "length": 4.6
+  },
+  "996": {
+    "file": "996.glb",
+    "title": "Porsche 911turbo 996- 2000",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "author": "i3bod (https://sketchfab.com/i3bod)",
+    "source": "https://sketchfab.com/3d-models/porsche-911turbo-996-2000-0aca89de30b94126bc7020109b2f3ef0",
+    "length": 4.43
   },
   "gt3rs": {
     "file": "gt3rs.glb",
@@ -115,13 +115,5 @@
     "author": "Black Snow (https://sketchfab.com/BlackSnow02)",
     "source": "https://sketchfab.com/3d-models/toyota-supra-mk4-8bebdee25b774067929bb33e648533ac",
     "length": 4.52
-  },
-  "e46": {
-    "file": "e46.glb",
-    "title": "BMW M3 E46",
-    "license": "CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)",
-    "author": "Lexyc16 (https://sketchfab.com/Lexyc16)",
-    "source": "https://sketchfab.com/3d-models/bmw-m3-e46-a067132c75f5456daa4f60c4001337d7",
-    "length": 4.55
   }
 }
