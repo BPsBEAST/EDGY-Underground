@@ -1,0 +1,20 @@
+EDGY Underground — pack de modelos 3D selecionados
+
+1. Extrair o ZIP.
+2. Abrir https://github.com/BPsBEAST/EDGY-Underground/tree/main/assets/cars
+3. Add file > Upload files. Carregar o CONTEÚDO de assets/cars (14 GLB, manifest.json e CREDITS.md). Não carregar o ZIP inteiro.
+4. Commit changes. O código do carregador já foi preparado no repositório.
+5. Testar no concessionário com Ctrl+F5.
+
+Antes da publicação, confirmar que os autores tinham direitos para licenciar os modelos e que as condições das marcas são respeitadas.
+
+PENDENTES:
+- BMW E46: GLB otimizado em optional-noncommercial/ (CC BY-NC 4.0); não incluído no manifest de publicação.
+- Fiesta Mk3: Part 2/item87268_1289603519_max7.rar contém o modelo Ford Fiesta MK3_max7.max e texturas. Requer conversão a partir de 3ds Max e verificação de licença.
+- Mitsubishi Eclipse: SKP e DAE disponíveis na Part 2; precisam de conversão e verificação da licença.
+- Escort: nenhum ficheiro inequivocamente correspondente encontrado.
+- E30: extra não solicitado, excluído do pack; CC BY-NC-SA.
+
+14 modelos candidatos com metadata CC BY foram colocados em assets/cars. O Fiesta Mk2 é um veículo adicional, não substitui o Mk3 Pinto Edition.
+
+LIMITAÇÕES: otimização por agrupamento espacial e compactação de geometria, texturas reduzidas quando possível; a qualidade renderizada e a orientação precisam de playtest. O E60 ainda tem cerca de 495 mil triângulos, portanto pode precisar de nova redução. Rodas dos GLB ainda não têm animação individual e a pintura depende dos materiais. O ficheiro asset-report.json contém os números e a proveniência.
