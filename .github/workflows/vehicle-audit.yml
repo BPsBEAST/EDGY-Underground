@@ -8,6 +8,8 @@ on:
       - 'vehicle-rig.js'
       - 'external-cars.js'
       - 'game.js'
+      - 'mobile.mjs'
+      - 'style.css'
       - 'city-layout.mjs'
       - 'portugal-layout.mjs'
       - 'portugal-art.js'
@@ -37,6 +39,7 @@ jobs:
           node tests/driving.test.mjs
           node tests/city-layout.test.mjs
           node tests/portugal-layout.test.mjs
+          node tests/mobile.test.mjs
       - name: Install browser and matching Three.js
         run: |
           npm install --no-save --ignore-scripts playwright@1.51.1 three@0.170.0
@@ -45,6 +48,7 @@ jobs:
         run: |
           python3 -m http.server 8080 --bind 127.0.0.1 > /tmp/edgy-server.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
+          node tests/mobile-browser-audit.mjs
           node tests/vehicle-browser-audit.mjs
       - name: Upload screenshots and report
         if: always()

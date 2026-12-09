@@ -1,7 +1,7 @@
 import {STREETS,ROUNDABOUT,PLOTS,LANDMARKS,roadClearance,streetDistance,nearestRoad,scenicHeight,surfaceHeight,gradeAt,regionalRoad} from './portugal-layout.mjs?v=064';
-export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGlow}){
+export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGlow,lowDetail=false}){
  // Static mesh batches: hundreds of architectural details with a small number of draw calls.
- const root=new T.Group();scene.add(root);
+ const root=new T.Group();scene.add(root);const extraGlows=[];
  const batches=new Map(),tmp=new T.Object3D();
  const cube=new T.BoxGeometry(1,1,1),cylinder=new T.CylinderGeometry(.5,.5,1,12),crown=new T.IcosahedronGeometry(.5,1);
  const palette=[0xd9c7a6,0xcdb89a,0xd7d3c4,0xb7c4c6,0xd3a4a0,0xbfc4a9].map(c=>mat(c));
@@ -27,7 +27,7 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
  // Extend the visual world past the driveable region with rolling northern hills.
  const hillMat=mat(0x465640,{roughness:1,vertexColors:true});
  for(const [lo,hi] of [[-480,180],[220,840]]){
-  const geo=new T.PlaneGeometry(hi-lo,960,Math.ceil((hi-lo)/4),240);geo.rotateX(-Math.PI/2);geo.translate((lo+hi)/2,0,0);
+  const geo=new T.PlaneGeometry(hi-lo,960,Math.ceil((hi-lo)/(lowDetail?6:4)),lowDetail?160:240);geo.rotateX(-Math.PI/2);geo.translate((lo+hi)/2,0,0);
   const pos=geo.attributes.position,colors=[],c=new T.Color();
   for(let i=0;i<pos.count;i++){
    const x=pos.getX(i),z=pos.getZ(i),h=scenicHeight(x,z)+surfaceHeight(x,z)+.12;pos.setY(i,h);
@@ -80,7 +80,7 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
     const px=x+dz*(s.half+1.1)*side,pz=z-dx*(s.half+1.1)*side;
     if(px>174&&px<226||Math.abs(pz)>171||px<-171||px>531||STREETS.some(o=>o!==s&&streetDistance(px,pz,o)<o.half+2)||Math.hypot(px-360,pz)<17)continue;
     box(iron,px,2.4,pz,.16,4.8,.16);box(lit,px,4.85,pz,.52,.24,.52);
-    const glow=groundGlow(root,0xffcb87,px,pz,9,10,.23,surfaceHeight(px,pz)+.085);glow.rotation.set(-Math.PI/2,0,0);
+    if(!lowDetail||Math.round((px+pz)/8)%3===0){const glow=groundGlow(root,0xffcb87,px,pz,9,10,.23,surfaceHeight(px,pz)+.085);glow.rotation.set(-Math.PI/2,0,0);extraGlows.push(glow)}
    }
   });
  }
@@ -164,7 +164,7 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
  // Trees and small green spaces between roads and buildings; keep roads and collision margins open.
  let seed=91;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  // Exterior pine/oak woodland and terraced-looking rows on the surrounding hills.
- for(let i=0;i<580;i++){
+ for(let i=0;i<(lowDetail?220:580);i++){
   const x=-420+rnd()*1200,z=-420+rnd()*840;
   if(x>174&&x<226||x>-185&&x<545&&Math.abs(z)<185)continue;
   tree(x,z,4.2+rnd()*5,scenicHeight(x,z)+surfaceHeight(x,z)+.12);
@@ -176,7 +176,7 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
    box(soil,x,y+.22,z,3.8,.20,4.7);box(crop,x,y+.55,z,1.5,.55,4.4);
   }
  }
- for(let i=0;i<420;i++){
+ for(let i=0;i<(lowDetail?260:420);i++){
   const x=-171+rnd()*702,z=-169+rnd()*338;
   if(x>173&&x<227||roadClearance(x,z)<3.5||PLOTS.some(p=>Math.abs(p.x-x)<p.w/2+4&&Math.abs(p.z-z)<p.d/2+4)||Math.hypot(x-360,z)<18)continue;
   tree(x,z,3.3+rnd()*3);
@@ -196,5 +196,5 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
  for(const {geo,m,matrices} of batches.values()){
   const mesh=new T.InstancedMesh(geo,m,matrices.length);matrices.forEach((v,i)=>mesh.setMatrixAt(i,v));mesh.instanceMatrix.needsUpdate=true;root.add(mesh)
  }
- return {root,buildingCount:PLOTS.length};
+ return {root,buildingCount:PLOTS.length,setLow(low){for(let i=0;i<extraGlows.length;i++)extraGlows[i].visible=!low||i%3===0}};
 }

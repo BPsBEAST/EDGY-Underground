@@ -175,3 +175,9 @@ All 11 current GLB JSON node and material trees have now been inspected. The R34
 - Added curved regional bypass in Penafiel and N106-inspired fictional signage. 56 street segments remain connected. This is a regional road, not a motorway.
 - Added fuel station and supermarket with map markers G and M; decorative traffic lights (no signal cycle or AI traffic yet). Fuel and shops do not yet have economic interactions.
 - Logic tests check elevations, bridge levels, street connectivity and grade (maximum sampled longitudinal grade 21.4%). Visual/performance and handling validation still required; no tunnel yet.
+
+## v0.6.5 — Mobile Edition
+
+- Touch-device detection, automatic lower render resolution, 30 FPS target, adaptive pixel ratio down to 0.65, shorter camera distance and reduced decorative vegetation/lighting. No changes to road collision or vehicle roster. Desktop retains its higher profile. Quality selector cycles Auto/Low/High and persists locally; mobile antialias and initial geometry density remain fixed until reload/device change.
+- Multi-pointer controls (steer/accelerate/brake/drift/nitro), touch reset/race, safe-area HUD, portrait/landscape responsive menu and garage, horizontal car picker, pinch zoom and one-finger orbit. Mobile car cache reduced to one model.
+- Mobile logic tests and Chromium touch emulation smoke test added to CI. Native iOS Safari and physical phone frame rates are not certified.

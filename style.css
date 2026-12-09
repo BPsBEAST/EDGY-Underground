@@ -61,3 +61,102 @@
 
 .map{width:300px}.maplabel b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.maplabel span{flex:none}
 @media(pointer:coarse){.map{width:180px}}@media(max-width:600px){.map{width:min(180px,45vw)}}
+
+/* Mobile-first adaptive interface: safe areas and dynamic viewport. */
+#quality{font-size:10px;letter-spacing:1px;padding:9px 12px;color:#a8e7ff;margin-top:3px}
+.mobilehint{display:none}
+html.mobile{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+html.mobile body{user-select:none;-webkit-user-select:none}
+html.mobile #world canvas{touch-action:none}
+html.mobile #menu{height:100dvh;overflow-y:auto;overscroll-behavior:contain;align-items:flex-start;padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+html.mobile .menucontent{margin:auto 0;max-width:500px;min-width:0}
+html.mobile .title{font-size:clamp(48px,13vw,90px);margin:18px 0 16px}
+html.mobile .menucontent p{font-size:13px;margin:12px 0 15px}
+html.mobile .menubuttons{gap:7px;max-width:420px}
+html.mobile .menubuttons button{min-height:48px;padding:12px 15px;font-size:13px}
+html.mobile .profileline{margin-bottom:9px}
+html.mobile #best,html.mobile .version{margin-top:11px}
+html.mobile .mobilehint{display:block;color:#a6b0c9;font-size:10px;margin-top:7px}
+html.mobile #hud{height:100dvh}
+html.mobile #hud .brand{top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left))}
+html.mobile .brand b{font-size:19px}
+html.mobile .brand small{font-size:7px;letter-spacing:.7px}
+html.mobile .topright{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));gap:4px}
+html.mobile .topright button{min-height:44px;padding:6px 7px;font-size:9px;letter-spacing:.2px;background:#090e1ddb;border-radius:8px}
+html.mobile .objective{top:calc(max(10px,env(safe-area-inset-top)) + 48px);left:max(10px,env(safe-area-inset-left));padding:5px 10px;max-width:min(65vw,300px)}
+html.mobile .objective .eyebrow{font-size:9px;letter-spacing:1.3px}
+html.mobile .objective h2{font-size:21px;margin:2px 0}
+html.mobile .objective p{font-size:10px}
+html.mobile #testhud{top:calc(max(8px,env(safe-area-inset-top)) + 48px);right:max(8px,env(safe-area-inset-right));font-size:7px;max-width:29vw;text-align:right}
+html.mobile #nav{top:calc(max(10px,env(safe-area-inset-top)) + 108px);min-width:56px;padding:3px 6px}
+html.mobile #nav i{font-size:23px}
+html.mobile #nav span{font-size:12px}
+html.mobile #nav small{display:none}
+html.mobile #touch{display:flex;align-items:end;justify-content:space-between;gap:7px;bottom:max(12px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));pointer-events:none}
+html.mobile #touch>div{display:grid;gap:6px}
+html.mobile #touch button{pointer-events:auto;touch-action:none;min-width:44px;min-height:52px;padding:8px 7px;font-size:11px;letter-spacing:.25px;border:1px solid #6c849b;background:#0b1524c9;border-radius:13px;box-shadow:0 3px 10px #0005}
+html.mobile #touch button.pressed{background:#17627d;color:white;border-color:#32e7ff;transform:scale(.94)}
+html.mobile #touch .touchsteer{grid-template-columns:repeat(2,minmax(45px,64px))}
+html.mobile #touch .touchsteer button{font-size:23px;height:66px}
+html.mobile #touch .touchactions{grid-template-columns:repeat(2,minmax(43px,52px))}
+html.mobile #touch .touchactions button{min-height:44px;font-size:9px}
+html.mobile #touch .touchpedals{grid-template-columns:repeat(2,minmax(49px,66px))}
+html.mobile #touch .touchpedals button{height:76px;font-weight:800}
+html.mobile #touch [data-key="ArrowUp"]{background:#16564fd9;border-color:#6ee7c0}
+html.mobile #touch [data-key="ArrowDown"]{background:#592e40d9;border-color:#f69bd7}
+html.mobile .controls{display:none}
+html.mobile .map{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 115px);left:max(10px,env(safe-area-inset-left));width:min(43vw,180px);padding:5px}
+html.mobile .telemetry{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 115px);right:max(10px,env(safe-area-inset-right));width:min(38vw,155px);padding:7px 9px}
+html.mobile .speed{font-size:43px;gap:4px}
+html.mobile .speed small{font-size:9px}
+html.mobile .gear{margin:2px 0 3px;font-size:8px}
+html.mobile .gear b{font-size:15px}
+html.mobile .label{margin:4px 0 3px;font-size:8px;letter-spacing:.7px}
+html.mobile #driftscore{margin:5px 0 2px;font-size:8px;letter-spacing:.3px}
+html.mobile .bar{height:4px}
+html.mobile #garage{height:100dvh;padding:max(9px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));overflow:auto;overscroll-behavior:contain;gap:8px}
+html.mobile .garagehead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;padding-bottom:7px}
+html.mobile .garagehead h1{font-size:29px;margin:4px 0}
+html.mobile .garagehead .eyebrow{font-size:8px;letter-spacing:1px}
+html.mobile .garagehead .wallet{font-size:11px;margin:0}
+html.mobile .garagehead button{min-height:42px}
+html.mobile .garagelayout{display:flex;flex-direction:column;gap:8px;flex:none}
+html.mobile .preview{order:-1;min-height:clamp(215px,36dvh,310px);border:1px solid #3b466255;border-radius:8px}
+html.mobile .previewtools{bottom:30px;gap:5px}
+html.mobile .previewtools button{min-height:40px;padding:6px 8px;font-size:9px;letter-spacing:.3px}
+html.mobile .modeldiag{top:29px;font-size:8px}
+html.mobile .garagelayout aside{padding:9px;max-height:none;overflow:visible}
+html.mobile #carlist{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;gap:7px;padding:2px 0 6px}
+html.mobile .carentry{flex:0 0 142px;min-height:64px;scroll-snap-align:start;touch-action:pan-x}
+html.mobile .garagetabs button{min-height:42px}
+html.mobile .cardetails{padding:13px;overflow:visible}
+html.mobile .cardetails h2{font-size:31px}
+html.mobile .cardetails button{min-height:44px}
+html.mobile .swatches button{width:44px;height:44px}
+html.mobile #error{top:max(8px,env(safe-area-inset-top))}
+@media(max-width:375px) and (orientation:portrait){html.mobile #touch{gap:4px}html.mobile #touch .touchsteer{grid-template-columns:repeat(2,44px)}html.mobile #touch .touchactions{grid-template-columns:repeat(2,44px)}html.mobile #touch .touchpedals{grid-template-columns:repeat(2,44px)}html.mobile #touch button{padding:5px 3px}html.mobile .brand b{font-size:16px}html.mobile .brand small{display:none}html.mobile .topright button{padding:5px 4px}}
+@media(orientation:portrait){html.mobile .brand{max-width:43vw}html.mobile .brand b span{display:block;margin-left:0}html.mobile .brand small{display:none}}
+@media(orientation:landscape) and (max-height:550px){
+ html.mobile #menu{padding-top:max(12px,env(safe-area-inset-top))}
+ html.mobile .menucontent{max-width:440px}
+ html.mobile .title{font-size:clamp(42px,11vh,65px);margin:12px 0}
+ html.mobile .menucontent p{margin:8px 0;font-size:11px}
+ html.mobile .menubuttons{grid-template-columns:1fr 1fr;max-width:420px}
+ html.mobile .menubuttons .primary{grid-column:span 2}
+ html.mobile .menubuttons button{min-height:42px;padding:9px;font-size:11px}
+ html.mobile .map{width:145px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 80px)}
+ html.mobile .telemetry{width:118px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 80px)}
+ html.mobile .speed{font-size:32px}
+ html.mobile #touch .touchactions{grid-template-columns:repeat(4,44px)}
+ html.mobile #touch .touchsteer button{height:58px}
+ html.mobile #touch .touchpedals button{height:64px}
+ html.mobile #nav{top:calc(max(8px,env(safe-area-inset-top)) + 44px)}
+ html.mobile #garage{overflow:hidden}
+ html.mobile .garagehead{display:flex;gap:8px;flex-wrap:nowrap}
+ html.mobile .garagelayout{display:grid;grid-template-columns: minmax(110px,22%) minmax(0,1fr) minmax(145px,29%);flex:1;min-height:0}
+ html.mobile .garagelayout aside{order:0;overflow:auto;max-height:none}
+ html.mobile #carlist{display:grid;overflow:visible}
+ html.mobile .preview{order:0;min-height:0}
+ html.mobile .cardetails{overflow:auto;min-height:0;padding:9px}
+ html.mobile .previewtools{bottom:40px}
+}
