@@ -1,7 +1,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 const manifestUrl=new URL('./assets/cars/manifest.json?v=051',import.meta.url);
 let manifestPromise,loaderPromise;
-function manifest(){return manifestPromise??=fetch(manifestUrl).then(r=>{if(!r.ok)throw Error('Manifest unavailable');return r.json()}).catch(e=>{manifestPromise=null;throw e})}
+function manifest(){return manifestPromise??=fetch(manifestUrl,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Manifest unavailable');return r.json()}).catch(e=>{manifestPromise=null;throw e})}
 function loader(){return loaderPromise??=import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader()).catch(e=>{loaderPromise=null;throw e})}
 function dispose(root){
  const geometries=new Set(),materials=new Set(),textures=new Set();
@@ -31,7 +31,7 @@ export function createExternalCars({note=()=>{},capacity=3}={}){
     const entry=(await manifest())[car.id];if(task.token!==generation)return false;
     if(!entry||!/^[-a-z0-9]+\.glb$/i.test(entry.file))throw Error('Model not registered');
     const url=new URL(entry.file,manifestUrl);if(entry.revision)url.searchParams.set('v',entry.revision);
-    const [response,gl]=await Promise.all([fetch(url,{signal:task.controller.signal}),loader()]);
+    const [response,gl]=await Promise.all([fetch(url,{signal:task.controller.signal,cache:'no-cache'}),loader()]);
     if(!response.ok)throw Error('Model download failed: '+response.status);
     const data=await response.arrayBuffer();if(task.token!==generation)return false;
     const gltf=await gl.parseAsync(data,new URL('.',url).href);root=gltf.scene;
