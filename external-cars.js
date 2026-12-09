@@ -3,6 +3,10 @@ const manifestUrl=new URL('./assets/cars/manifest.json?v=052',import.meta.url);
 let manifestPromise,loaderPromise;
 function manifest(){return manifestPromise??=fetch(manifestUrl,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Manifest unavailable');return r.json()}).catch(e=>{manifestPromise=null;throw e})}
 function loader(){return loaderPromise??=import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader()).catch(e=>{loaderPromise=null;throw e})}
+function assetMetrics(root,bytes,paint,loadMs){
+ let meshes=0,triangles=0;root.traverseVisible(n=>{if(n.isMesh&&n.geometry){meshes++;const count=n.geometry.index?.count??n.geometry.attributes.position?.count??0;triangles+=Math.floor(count/3)}});
+ return {meshes,triangles,bytes,paint:paint.size,loadMs:Math.round(loadMs)};
+}
 function dispose(root){
  const geometries=new Set(),materials=new Set(),textures=new Set();
  root.traverse(n=>{if(n.geometry)geometries.add(n.geometry);for(const m of Array.isArray(n.material)?n.material:n.material?[n.material]:[]){materials.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v)}});
@@ -17,25 +21,25 @@ export function createExternalCars({note=()=>{},capacity=3}={}){
   detach();cache.delete(id);cache.set(id,asset);
   while(cache.size>capacity){const [key,old]=cache.entries().next().value;cache.delete(key);dispose(old.root)}
   vehicle.g.scale.set(1,1,1);vehicle.body.add(asset.root);vehicle.body.visible=true;vehicle.g.visible=true;
-  current={id,vehicle,asset};recolor(color);note('ready');return true;
+  current={id,vehicle,asset};recolor(color);note('ready',asset.metrics);return true;
  }
  function select(vehicle,car,color){
-  if(current?.id===car.id&&current.vehicle===vehicle){vehicle.g.scale.set(1,1,1);vehicle.g.visible=true;recolor(color);note('ready');return Promise.resolve(true)}
+  if(current?.id===car.id&&current.vehicle===vehicle){vehicle.g.scale.set(1,1,1);vehicle.g.visible=true;recolor(color);note('ready',current.asset.metrics);return Promise.resolve(true)}
   if(pending?.id===car.id&&pending.vehicle===vehicle){pending.color=color;return pending.promise}
   generation++;pending?.controller.abort();pending=null;detach();vehicle.g.visible=false;vehicle.flames.visible=false;
   if(cache.has(car.id))return Promise.resolve(attach(vehicle,car.id,cache.get(car.id),color));
   const task={id:car.id,vehicle,color,token:generation,controller:new AbortController()};pending=task;note('loading');
   task.promise=(async()=>{
-   let root=null;
+   let root=null;const started=performance.now();const timeout=setTimeout(()=>task.controller.abort(),45000);
    try{
     const entry=(await manifest())[car.id];if(task.token!==generation)return false;
     if(!entry||!/^[-a-z0-9]+\.glb$/i.test(entry.file))throw Error('Model not registered');
     const url=new URL(entry.file,manifestUrl);if(entry.revision)url.searchParams.set('v',entry.revision);
     const [response,gl]=await Promise.all([fetch(url,{signal:task.controller.signal,cache:'no-cache'}),loader()]);
     if(!response.ok)throw Error('Model download failed: '+response.status);
-    const data=await response.arrayBuffer();if(task.token!==generation)return false;
+    const data=await response.arrayBuffer();if(task.token!==generation)return false;if(task.controller.signal.aborted)throw Error('Model load timed out');
     const gltf=await gl.parseAsync(data,new URL('.',url).href);root=gltf.scene;
-    if(task.token!==generation){dispose(root);return false}
+    if(task.token!==generation){dispose(root);return false}if(task.controller.signal.aborted)throw Error('Model load timed out');
     const unwanted=[];root.traverse(o=>{if(o.isCamera||o.isLight)unwanted.push(o)});for(const o of unwanted)o.removeFromParent();
     const orient=new T.Group();orient.add(root);orient.rotation.x=Number(entry.pitch)||0;
     const aligned=new T.Group();aligned.add(orient);aligned.rotation.y=Number(entry.yaw)||0;
@@ -44,9 +48,9 @@ export function createExternalCars({note=()=>{},capacity=3}={}){
     const scale=(Number(entry.length)||4.5)/size.z;
     const wrapper=new T.Group();wrapper.add(aligned);aligned.scale.setScalar(scale);aligned.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
     const paint=new Set();root.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m?.color&&!m.map&&/^(car[_ .-]?body[_ .-]?paint|body[_ .-]?paint|paint|carosserie|carpaint)(?:[_. -].*)?$/i.test(m.name||''))paint.add(m)}});
-    const result=attach(vehicle,car.id,{root:wrapper,paint},task.color);root=null;return result;
-   }catch(e){if(root)dispose(root);if(task.token===generation){vehicle.g.visible=false;note('error');console.warn('Vehicle import',car.id,e)}return false}
-   finally{if(pending===task)pending=null}
+    const metrics=assetMetrics(root,data.byteLength,paint,performance.now()-started);const result=attach(vehicle,car.id,{root:wrapper,paint,metrics},task.color);root=null;return result;
+   }catch(e){if(root)dispose(root);if(task.token===generation){vehicle.g.visible=false;note('error',{message:task.controller.signal.aborted?'Download timed out. Retry.':String(e.message||e)});console.warn('Vehicle import',car.id,e)}return false}
+   finally{clearTimeout(timeout);if(pending===task)pending=null}
   })();return task.promise;
  }
  return {select,recolor,clear(){generation++;pending?.controller.abort();pending=null;detach();for(const asset of cache.values())dispose(asset.root);cache.clear()}};

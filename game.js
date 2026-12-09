@@ -1,6 +1,6 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {setupGarage} from './garage.js?v=053';
-import {createExternalCars} from './external-cars.js?v=052';
+import {createExternalCars} from './external-cars.js?v=053';
 import {CARS} from './career.js?v=053';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -199,11 +199,20 @@ function showroomCamera(dt){
  const d=orbit.distance*aspectFit,radial=d*Math.cos(orbit.pitch);
  camera.position.set(pos.x+Math.cos(orbit.yaw)*radial,.72+d*Math.sin(orbit.pitch),pos.y+Math.sin(orbit.yaw)*radial);camera.lookAt(pos.x,.72,pos.y);
 }
+// Neutral inspection lighting is isolated from the night driving scene.
+const studioLights=[new T.DirectionalLight(0xfff4e4,1.8),new T.DirectionalLight(0xe4efff,1.2)];
+studioLights[0].position.set(5,8,7);studioLights[1].position.set(-5,4,-7);
+for(const light of studioLights){light.visible=false;scene.add(light)}
+let studioEnabled=true;
+function syncStudio(){for(const light of studioLights)light.visible=garageOpen&&studioEnabled;$('studiolight').setAttribute('aria-pressed',String(studioEnabled))}
+$('studiolight').onclick=()=>{studioEnabled=!studioEnabled;syncStudio()};
 let retrySelection=null;
-const importedCars=createExternalCars({capacity:3,note:state=>{
+const importedCars=createExternalCars({capacity:3,note:(state,meta)=>{
  $('previewmodel').textContent=state==='ready'?'3D VEHICLE':state==='loading'?'LOADING 3D MODEL':'MODEL UNAVAILABLE';
  $('modelload').hidden=state==='ready';$('modelload').classList.toggle('error',state==='error');
  $('loadmessage').textContent=state==='error'?'UNABLE TO LOAD VEHICLE':'LOADING VEHICLE';$('retrymodel').hidden=state!=='error';
+ const info=$('modeldetails');info.textContent=state==='ready'&&meta?((meta.bytes/1e6).toFixed(2)+' MB · '+meta.triangles.toLocaleString('en-US')+' TRI · '+meta.meshes+' MESHES · '+meta.loadMs+' MS · '+(meta.paint?'PAINT READY':'FACTORY PAINT ONLY')):state==='error'?(meta?.message||'Model unavailable'):'Preparing model…';
+ $('paintstatus').textContent=state==='ready'?(meta?.paint?'Body paint supported.':'This model has no recognized editable body paint material. Neon color still changes.'):' ';
 }});
 $('retrymodel').onclick=()=>retrySelection?.();
 const botImports=bots.map(()=>createExternalCars({capacity:1}));
@@ -215,13 +224,14 @@ const garage=setupGarage({
   retrySelection=()=>importedCars.select(player,c,color);
   return retrySelection();
  },
- enter(){running=false;garageOpen=true;keys.clear();checkpoint.visible=false;bots.forEach(b=>b.g.visible=false);reset();resetOrbit()},
- exit(){garageOpen=false;camera.clearViewOffset()},
+ enter(){running=false;garageOpen=true;keys.clear();checkpoint.visible=false;bots.forEach(b=>b.g.visible=false);reset();resetOrbit();syncStudio()},
+ exit(){garageOpen=false;camera.clearViewOffset();syncStudio()},
  onModeChange(value){testingMode=value;race=null;checkpoint.visible=false;showBest();$('testhud').hidden=!value;vel.set(0,0)}
 });
 reset();bots.forEach(b=>b.g.visible=false);
-let prev=performance.now(),acc=0;const fixed=1/120;
-function frame(now){requestAnimationFrame(frame);const dt=clamp((now-prev)/1000,0,.05);prev=now;clock+=dt;
+let prev=performance.now(),acc=0,frameCount=0,frameTime=0;const fixed=1/120;
+function frame(now){requestAnimationFrame(frame);const realDt=Math.max(0,(now-prev)/1000),dt=clamp(realDt,0,.05);prev=now;clock+=dt;
+ if(testingMode){frameCount++;frameTime+=realDt;if(frameTime>=.6){const fps=Math.round(frameCount/frameTime)+' FPS';$('testfps').textContent=fps;$('testhud').textContent='TEST RUN · CAREER NOT SAVED · '+fps;frameCount=0;frameTime=0}}else{frameCount=0;frameTime=0}
  if(running){if(race&&race.count>0){race.count=Math.max(0,race.count-dt);$('countdown').textContent=race.count>0?Math.ceil(race.count):'GO!'}else{if(race&&race.elapsed>.65)$('countdown').textContent='';acc+=dt;while(acc>=fixed){drive(fixed);advanceRace(fixed);acc-=fixed}}cam(dt);hud()}else if(garageOpen){showroomCamera(dt)}else{camera.clearViewOffset();const a=clock*.17,distance=11;camera.fov=67;camera.updateProjectionMatrix();camera.position.set(pos.x+Math.cos(a)*distance,4.5,pos.y+Math.sin(a)*distance);camera.lookAt(pos.x,.72,pos.y)}
  if(audio){const t=audio.ctx.currentTime;audio.gain.gain.setTargetAtTime(running&&soundOn?.045:0,t,.08);const kph=vel.length()*3.6,rpm=900+(kph%42)/42*6200;audio.osc.frequency.setTargetAtTime(rpm/60*1.8,t,.055);audio.filter.frequency.setTargetAtTime(180+rpm*.15,t,.08)}
  renderer.render(scene,camera)

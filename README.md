@@ -113,3 +113,10 @@ This repository contains an independent game prototype; no commercial racing-gam
 - Temporarily retired RX-7, E60 and G80 due to reported defects. Refunds include purchased upgrades. Fiesta Pinto Edition is reserved, preserving ownership and upgrades until the original replacement is uploaded.
 - 11 selectable cars; rival pool uses E46, E92 and Supra to avoid loading the complex R34 rig in every race.
 - Removed superseded assets, duplicate root files and source ZIPs from the current branch; original commits retain their data. No procedural fallback vehicles.
+
+## v0.5.3 — Vehicle Lab
+- Toggle Test Mode from menu or garage. All 11 active cars available immediately, free individual upgrades and max/reset buttons. Test state and test records remain in memory; returning to Career restores the original save and personal best. Refresh starts normal Career.
+- Garage displays model size, approximate triangle count, mesh count, initial download/parse time and recognized paint support; test mode displays an FPS estimate.
+- Optional neutral showroom lighting for inspecting models, separate from the driving scene.
+- Vehicle downloads use an abort timer of 45 seconds; failed models can be retried. Actual model rendering and wheel rig validation still require a browser and access to source assets. No parked vehicles re-enabled.
+- Test: `node tests/career.test.mjs`.

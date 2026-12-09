@@ -4,7 +4,7 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EDGY Underground | Midnight District</title>
 <meta name="theme-color" content="#090a15">
-<link rel="stylesheet" href="./style.css?v=053">
+<link rel="stylesheet" href="./style.css?v=053b">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
 <body>
@@ -23,9 +23,9 @@
 </main>
 <section id="garage" hidden aria-label="Garage and dealership">
 <header class="garagehead"><div><div class="eyebrow">EDGY UNDERGROUND / 03</div><h1>THE GARAGE</h1></div><div id="garagewallet" class="wallet"></div><button class="testtoggle" id="garagetest" aria-pressed="false">TEST MODE · UNLOCK ALL</button><button id="garageback">BACK TO MENU</button></header>
-<div class="garagelayout"><aside><div class="garagetabs"><button id="allcars">DEALERSHIP</button><button id="ownedcars">MY CARS</button></div><div id="carlist"></div></aside><div class="preview" id="carpreview" tabindex="0" aria-label="Interactive vehicle view. Drag or use arrow keys to rotate, scroll to zoom."><div class="eyebrow">LIVE 3D PREVIEW</div><div id="modelload" role="status" aria-live="polite" hidden><span class="loadspinner"></span><b id="loadmessage">LOADING VEHICLE</b><button id="retrymodel" hidden>RETRY</button></div><div class="previewtools"><button id="resetorbit" title="Reset camera">↺ RESET VIEW</button><button id="autoorbit" aria-pressed="false">AUTO ROTATE</button></div><div class="previewcaption"><span id="previewmodel">3D VEHICLE</span><span>DRAG TO ROTATE · SCROLL TO ZOOM</span></div></div><article class="cardetails"><div id="carclass" class="eyebrow"></div><h2 id="carname"></h2><p id="carprice"></p><div id="carstats"></div><div id="carpaint"></div><div id="carupgrades"></div><button class="primary" id="caraction"></button><p id="garagefeedback" role="status"></p><small>Game stats are fictional. Unofficial, non-affiliated prototype.</small></article></div>
+<div class="garagelayout"><aside><div class="garagetabs"><button id="allcars">DEALERSHIP</button><button id="ownedcars">MY CARS</button></div><div id="carlist"></div></aside><div class="preview" id="carpreview" tabindex="0" aria-label="Interactive vehicle view. Drag or use arrow keys to rotate, scroll to zoom."><div class="eyebrow">LIVE 3D PREVIEW</div><div id="modelload" role="status" aria-live="polite" hidden><span class="loadspinner"></span><b id="loadmessage">LOADING VEHICLE</b><button id="retrymodel" hidden>RETRY</button></div><div class="previewtools"><button id="resetorbit" title="Reset camera">↺ RESET VIEW</button><button id="autoorbit" aria-pressed="false">AUTO ROTATE</button><button id="studiolight" aria-pressed="true">STUDIO LIGHT</button></div><div class="modeldiag"><span id="modeldetails" role="status">Preparing model…</span><span id="testfps"></span></div><div class="previewcaption"><span id="previewmodel">3D VEHICLE</span><span>DRAG TO ROTATE · SCROLL TO ZOOM</span></div></div><article class="cardetails"><div id="carclass" class="eyebrow"></div><h2 id="carname"></h2><p id="carprice"></p><div id="carstats"></div><div id="carpaint"></div><small id="paintstatus" aria-live="polite"></small><div id="carupgrades"></div><button class="primary" id="caraction"></button><p id="garagefeedback" role="status"></p><small>Game stats are fictional. Unofficial, non-affiliated prototype.</small></article></div>
 </section>
 <div id="error" hidden></div>
 <noscript>Enable JavaScript to play EDGY Underground.</noscript>
-<script type="module">import('./game.js?v=053').catch(e=>{const el=document.getElementById('error');el.hidden=false;el.textContent='Unable to start the 3D engine. Check WebGL and your connection, then reload. '+e.message;});</script>
+<script type="module">import('./game.js?v=053b').catch(e=>{const el=document.getElementById('error');el.hidden=false;el.textContent='Unable to start the 3D engine. Check WebGL and your connection, then reload. '+e.message;});</script>
 </body></html>
