@@ -4,13 +4,13 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EDGY Underground | Midnight District</title>
 <meta name="theme-color" content="#090a15">
-<link rel="stylesheet" href="./style.css?v=052">
+<link rel="stylesheet" href="./style.css?v=053">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
 <body>
 <div id="world"></div>
-<div id="hud" hidden>
-  <div class="brand"><b>EDGY<span>UNDERGROUND</span></b><small> MIDNIGHT DISTRICT / V0.5.2</small></div>
+<div id="hud" hidden><div id="testhud" hidden>TEST RUN · CAREER NOT SAVED</div>
+  <div class="brand"><b>EDGY<span>UNDERGROUND</span></b><small> MIDNIGHT DISTRICT / V0.5.3</small></div>
   <div class="topright"><button id="sound" aria-label="Toggle engine sound">SOUND OFF</button><button id="camera" aria-label="Change camera">CAM</button><button id="pause">ESC · MENU</button></div>
   <div class="objective"><div class="eyebrow" id="mode">FREE ROAM</div><h2 id="objective">Own the night.</h2><p id="raceinfo">Explore the city or press R to race.</p><div id="countdown" aria-live="polite"></div></div>
   <div id="nav" hidden><i>▲</i><span>0 M</span><small>NEXT CHECKPOINT</small></div><div class="map"><canvas id="map" width="220" height="220"></canvas><div class="maplabel">MIDNIGHT DISTRICT <span>▲ N</span></div></div>
@@ -19,13 +19,13 @@
   <div id="touch"><div><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button></div><div><button data-key="Space">DRIFT</button><button data-key="ShiftLeft">N₂O</button><button data-key="ArrowDown">▼</button><button data-key="ArrowUp">▲</button></div></div>
 </div>
 <main id="menu">
-  <div class="menucontent"><div class="eyebrow"><i></i> EDGY GAMES / PROJECT 01</div><div class="title">EDGY<br><em>UNDERGROUND</em></div><div class="tagline">BUILD. RACE. DOMINATE.</div><p>Midnight District. Take the corners sideways, challenge the street racers and own the night.</p><div id="menuprofile" class="profileline"></div><div class="menubuttons"><button class="primary" id="garageopen">GARAGE &amp; DEALERSHIP <span>↗</span></button><button id="play">FREE ROAM <span>↗</span></button><button id="race">MIDNIGHT CIRCUIT <span>↗</span></button></div><div id="startstatus" role="status" hidden></div><div id="best">PERSONAL BEST · —</div><div class="version">GARAGE EXPERIENCE / 0.5.2<br>DESIGNED FOR KEYBOARD · TOUCH CONTROLS AVAILABLE</div></div>
+  <div class="menucontent"><div class="eyebrow"><i></i> EDGY GAMES / PROJECT 01</div><div class="title">EDGY<br><em>UNDERGROUND</em></div><div class="tagline">BUILD. RACE. DOMINATE.</div><p>Midnight District. Take the corners sideways, challenge the street racers and own the night.</p><div id="menuprofile" class="profileline"></div><div class="menubuttons"><button class="primary" id="garageopen">GARAGE &amp; DEALERSHIP <span>↗</span></button><button id="play">FREE ROAM <span>↗</span></button><button id="race">MIDNIGHT CIRCUIT <span>↗</span></button></div><button class="testtoggle" id="testmode" aria-pressed="false">TEST MODE · UNLOCK ALL</button><div class="testhint">Try every car and upgrade without changing your career.</div><div id="startstatus" role="status" hidden></div><div id="best">PERSONAL BEST · —</div><div class="version">GARAGE EXPERIENCE / 0.5.3<br>DESIGNED FOR KEYBOARD · TOUCH CONTROLS AVAILABLE</div></div>
 </main>
 <section id="garage" hidden aria-label="Garage and dealership">
-<header class="garagehead"><div><div class="eyebrow">EDGY UNDERGROUND / 03</div><h1>THE GARAGE</h1></div><div id="garagewallet" class="wallet"></div><button id="garageback">BACK TO MENU</button></header>
+<header class="garagehead"><div><div class="eyebrow">EDGY UNDERGROUND / 03</div><h1>THE GARAGE</h1></div><div id="garagewallet" class="wallet"></div><button class="testtoggle" id="garagetest" aria-pressed="false">TEST MODE · UNLOCK ALL</button><button id="garageback">BACK TO MENU</button></header>
 <div class="garagelayout"><aside><div class="garagetabs"><button id="allcars">DEALERSHIP</button><button id="ownedcars">MY CARS</button></div><div id="carlist"></div></aside><div class="preview" id="carpreview" tabindex="0" aria-label="Interactive vehicle view. Drag or use arrow keys to rotate, scroll to zoom."><div class="eyebrow">LIVE 3D PREVIEW</div><div id="modelload" role="status" aria-live="polite" hidden><span class="loadspinner"></span><b id="loadmessage">LOADING VEHICLE</b><button id="retrymodel" hidden>RETRY</button></div><div class="previewtools"><button id="resetorbit" title="Reset camera">↺ RESET VIEW</button><button id="autoorbit" aria-pressed="false">AUTO ROTATE</button></div><div class="previewcaption"><span id="previewmodel">3D VEHICLE</span><span>DRAG TO ROTATE · SCROLL TO ZOOM</span></div></div><article class="cardetails"><div id="carclass" class="eyebrow"></div><h2 id="carname"></h2><p id="carprice"></p><div id="carstats"></div><div id="carpaint"></div><div id="carupgrades"></div><button class="primary" id="caraction"></button><p id="garagefeedback" role="status"></p><small>Game stats are fictional. Unofficial, non-affiliated prototype.</small></article></div>
 </section>
 <div id="error" hidden></div>
 <noscript>Enable JavaScript to play EDGY Underground.</noscript>
-<script type="module">import('./game.js?v=052').catch(e=>{const el=document.getElementById('error');el.hidden=false;el.textContent='Unable to start the 3D engine. Check WebGL and your connection, then reload. '+e.message;});</script>
+<script type="module">import('./game.js?v=053').catch(e=>{const el=document.getElementById('error');el.hidden=false;el.textContent='Unable to start the 3D engine. Check WebGL and your connection, then reload. '+e.message;});</script>
 </body></html>

@@ -1,7 +1,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {setupGarage} from './garage.js?v=052';
+import {setupGarage} from './garage.js?v=053';
 import {createExternalCars} from './external-cars.js?v=052';
-import {CARS} from './career.js?v=052';
+import {CARS} from './career.js?v=053';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -85,10 +85,10 @@ function createVehicleRig(color){
 const player=createVehicleRig(0x29bddd);
 let steering=0,boosting=false,nitroLocked=false,driftChain=0,driftTotal=0,impact=0,lastSkid=null;let pos=new T.Vector2(0,120),vel=new T.Vector2(),heading=Math.PI/2,nitro=100,view=0,mode='menu',running=false,race=null,clock=0,keys=new Set(),soundOn=false,audio=null,best=null;
 try{best=Number(localStorage.getItem('edgy-midnight-best'))||null}catch{}
-let garageOpen=false,performanceStats,startPending=false,startGeneration=0;
+let garageOpen=false,performanceStats,startPending=false,startGeneration=0,testingMode=false,testBest=null;
 const botIds=['e46','e92','a80'];
 const format=t=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0');
-function showBest(){$('best').textContent='PERSONAL BEST · '+(best?format(best):'—')}showBest();
+function showBest(){const record=testingMode?testBest:best;$('best').textContent=(testingMode?'TEST BEST · ':'PERSONAL BEST · ')+(record?format(record):'—')}showBest();
 const bots=[0xef497b,0xf6a744,0xa989ff].map((c,i)=>({...createVehicleRig(c),p:new T.Vector2(),idx:1,h:Math.PI/2,speed:0,maxSpeed:34+i*2.2,finish:null}));
 function reset(){steering=0;boosting=false;nitroLocked=false;driftChain=0;driftTotal=0;impact=0;lastSkid=null;player.flames.visible=false;player.body.rotation.set(0,0,0);pos.set(0,120);vel.set(0,0);heading=Math.PI/2;nitro=100;player.g.position.set(pos.x,0,pos.y);player.g.rotation.y=heading}
 function updateCheckpoint(){if(!race||race.idx>=route.length){checkpoint.visible=false;return}const p=route[race.idx],prev=route[race.idx-1];checkpoint.position.set(p.x,0,p.y);checkpoint.rotation.y=Math.atan2(p.x-prev.x,p.y-prev.y);checkpoint.visible=true}
@@ -97,7 +97,7 @@ async function start(isRace){
  if(!garage.state.active){garage.open('Buy your first car to start driving.');return}
  const token=++startGeneration;startPending=true;running=false;garageOpen=false;camera.clearViewOffset();$('garage').hidden=true;$('hud').hidden=true;$('menu').hidden=false;
  const status=$('startstatus');status.hidden=false;status.textContent=isRace?'PREPARING RACE VEHICLES…':'PREPARING YOUR VEHICLE…';
- for(const id of ['play','race','garageopen'])$(id).disabled=true;
+ for(const id of ['play','race','garageopen','testmode'])$(id).disabled=true;
  bots.forEach(b=>b.g.visible=false);
  try{
   const tasks=[garage.applyActive()];
@@ -106,7 +106,7 @@ async function start(isRace){
   if(!results.every(Boolean)){status.textContent='MODEL COULD NOT LOAD. TRY AGAIN.';return}
   status.hidden=true;launch(isRace);
  }catch(e){if(token===startGeneration)status.textContent='MODEL COULD NOT LOAD. TRY AGAIN.';console.warn(e)}
- finally{if(token===startGeneration){startPending=false;for(const id of ['play','race','garageopen'])$(id).disabled=false}}
+ finally{if(token===startGeneration){startPending=false;for(const id of ['play','race','garageopen','testmode'])$(id).disabled=false}}
 }
 function launch(isRace){reset();mode=isRace?'race':'free';running=true;race=isRace?{idx:1,elapsed:0,count:3,finished:false,place:1}:null;for(let i=0;i<bots.length;i++){const b=bots[i];b.p.set(-8-i*7,120+(i%2?4:-4));b.idx=1;b.h=Math.PI/2;b.finish=null;b.speed=0;b.g.visible=isRace;b.g.position.set(b.p.x,0,b.p.y);b.g.rotation.y=b.h}
  updateCheckpoint();$('menu').hidden=true;$('hud').hidden=false;$('mode').textContent=isRace?'MIDNIGHT CIRCUIT':'FREE ROAM';$('objective').textContent=isRace?'Checkpoint 1 / 8':'Own the night.';$('raceinfo').textContent=isRace?'Get ready.':'Explore the city or press R to race.';$('countdown').textContent=isRace?'3':'';camera.position.set(-10,6,120);keys.clear()}
@@ -167,7 +167,7 @@ function advanceRace(dt){
   b.g.position.set(b.p.x,0,b.p.y);b.g.rotation.y=b.h;for(const w of b.wheels)w.spin.rotation.x+=b.speed*dt/w.radius
  }
 
- if(pos.distanceTo(route[race.idx])<11){race.idx++;if(race.idx>=route.length){race.finished=true;race.place=1+bots.filter(b=>b.finish!==null).length;checkpoint.visible=false;if(!best||race.elapsed<best){best=race.elapsed;try{localStorage.setItem('edgy-midnight-best',String(best))}catch{}}$('objective').textContent='FINISH · P'+race.place;const payout=garage.payout(race.place);$('raceinfo').textContent=format(race.elapsed)+' · '+payout.message+(payout.saved?'':' · SAVE UNAVAILABLE')+' · R to race again.';return}updateCheckpoint()}
+ if(pos.distanceTo(route[race.idx])<11){race.idx++;if(race.idx>=route.length){race.finished=true;race.place=1+bots.filter(b=>b.finish!==null).length;checkpoint.visible=false;if(testingMode){if(!testBest||race.elapsed<testBest)testBest=race.elapsed}else if(!best||race.elapsed<best){best=race.elapsed;try{localStorage.setItem('edgy-midnight-best',String(best))}catch{}}$('objective').textContent='FINISH · P'+race.place;const payout=garage.payout(race.place);$('raceinfo').textContent=format(race.elapsed)+' · '+payout.message+(payout.saved?'':' · SAVE UNAVAILABLE')+' · R to race again.';return}updateCheckpoint()}
  const progress=(idx,p)=>idx-1+(1-clamp(p.distanceTo(route[idx]||route.at(-1))/120,0,1));const mine=progress(race.idx,pos);race.place=1+bots.filter(b=>b.finish!==null||progress(b.idx,b.p)>mine).length;
  $('objective').textContent='Checkpoint '+race.idx+' / 8';$('raceinfo').textContent='P'+race.place+' / 4 · '+format(race.elapsed);
 }
@@ -216,7 +216,8 @@ const garage=setupGarage({
   return retrySelection();
  },
  enter(){running=false;garageOpen=true;keys.clear();checkpoint.visible=false;bots.forEach(b=>b.g.visible=false);reset();resetOrbit()},
- exit(){garageOpen=false;camera.clearViewOffset()}
+ exit(){garageOpen=false;camera.clearViewOffset()},
+ onModeChange(value){testingMode=value;race=null;checkpoint.visible=false;showBest();$('testhud').hidden=!value;vel.set(0,0)}
 });
 reset();bots.forEach(b=>b.g.visible=false);
 let prev=performance.now(),acc=0;const fixed=1/120;

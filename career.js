@@ -34,6 +34,25 @@ if(Object.keys(retired).some(id=>p.owned?.[id])||mk3||p.active!==state.active)sa
 export function save(state,storage){try{storage.setItem(SAVE_KEY,JSON.stringify(state));return true}catch{return false}}
 export function buy(state,id){const c=CARS.find(x=>x.id===id);if(!c||state.owned[id]||state.cash<c.price||state.rep<c.rep)return false;state.cash-=c.price;state.owned[id]={color:c.color,engine:0,tires:0,nitro:0};state.active=id;return true}
 export function select(state,id){if(!Object.hasOwn(state.owned,id)||!CARS.some(c=>c.id===id))return false;state.active=id;return true}
-export function upgrade(state,id,key){const o=state.owned[id],u=UPGRADES.find(x=>x.id===key);if(!CARS.some(c=>c.id===id)||!o||!u||o[key]>=3)return false;const cost=u.price*(o[key]+1);if(state.cash<cost)return false;state.cash-=cost;o[key]++;return true}
+export function upgrade(state,id,key,{free=false}={}){const o=state.owned[id],u=UPGRADES.find(x=>x.id===key);if(!CARS.some(c=>c.id===id)||!o||!u||o[key]>=3)return false;const cost=u.price*(o[key]+1);if(!free&&state.cash<cost)return false;if(!free)state.cash-=cost;o[key]++;return true}
 export function stats(car,owned={}){return {speed:car.speed+(owned.engine||0)*2.5,accel:car.accel+(owned.engine||0)*.9,grip:car.grip+(owned.tires||0)*.85,nitro:(car.nitroBonus||16)+(owned.nitro||0)*4,nitroDrain:24-(owned.nitro||0)*3}}
 export function reward(state,place){if(!Number.isInteger(place)||place<1||place>4)return {cash:0,rep:0};const cash=[5000,3500,2300,1400][place-1],rep=[100,70,50,30][place-1];state.cash+=cash;state.rep+=rep;state.races++;if(place===1)state.wins++;return {cash,rep}}
+
+// Test sessions never write to the real career.
+export function createTestState(preferred=null){
+ const state=fresh();
+ for(const car of CARS)state.owned[car.id]={color:car.color,engine:0,tires:0,nitro:0};
+ state.cash=0;state.active=CARS.some(c=>c.id===preferred)?preferred:CARS[0].id;
+ return state;
+}
+export function createCareerSession(storage){
+ const career=load(storage);let sandbox=null,testing=false;
+ return {
+  get state(){return testing?sandbox:career},
+  get testing(){return testing},
+  setTesting(value){testing=!!value;if(testing&&!sandbox)sandbox=createTestState(career.active);return this.state},
+  persist(){return testing||save(career,storage)},
+  upgrade(id,key){return upgrade(this.state,id,key,{free:testing})},
+  setTestUpgrades(id,level){if(!testing||!CARS.some(c=>c.id===id)||!sandbox.owned[id]||![0,3].includes(level))return false;for(const u of UPGRADES)sandbox.owned[id][u.id]=level;return true}
+ };
+}
