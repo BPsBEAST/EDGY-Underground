@@ -334,7 +334,7 @@ function cam(dt){
  }
  if(impact>.05){camera.position.x+=Math.sin(clock*89)*impact*.10;camera.position.y+=Math.cos(clock*71)*impact*.065}
  camera.fov=lerp(camera.fov,preset.fov+clamp(vel.length()/70,0,1)*8+(boosting?5:0),1-Math.exp(-dt*5));camera.updateProjectionMatrix();
- if(testingMode){$('testhud').dataset.cameraYaw=driveOrbit.yaw.toFixed(4);$('testhud').dataset.cameraDistance=camera.position.distanceTo(p).toFixed(3)}
+ if(testingMode){$('testhud').dataset.cameraYaw=driveOrbit.yaw.toFixed(4);$('testhud').dataset.cameraZoom=driveOrbit.zoom.toFixed(4);$('testhud').dataset.cameraDistance=camera.position.distanceTo(p).toFixed(3)}
 }
 
 const previewEl=$('carpreview'),previewPointers=new Map();let pinchDistance=0;const orbit={yaw:.75,pitch:.20,distance:6.7,auto:false},targetOrbit={...orbit};let drag=null;
