@@ -4,6 +4,15 @@
 
 An original browser-based 3D arcade racing game. The first prototype takes place in Midnight District, a procedural neon-lit city.
 
+## v0.2.0 — Midnight update
+
+- Sculpted original coupe meshes, animated wheel assemblies, brake lights, headlight glow and nitro flames.
+- Textured asphalt, crosswalks, illuminated storefront signs and decorative light pools.
+- Smooth steering, revised longitudinal acceleration and lateral grip, handbrake drift points and pooled skid marks.
+- AI acceleration, corner braking, separate lane targets and simplified contact response with the player.
+- Speed-dependent field of view, collision feedback, checkpoint direction and distance, camera button.
+- These changes use the same static hosting and save key as v0.1.
+
 ## v0.1.0 — Driving prototype
 
 - Free roam and an eight-checkpoint circuit against three computer-controlled racers.
@@ -31,7 +40,7 @@ Open http://localhost:8000. Do not open index.html via file:// because the JavaS
 | WASD / arrow keys | Drive |
 | Space | Handbrake drift |
 | Shift | Nitro |
-| C | Cycle camera |
+| C / CAM button | Cycle camera |
 | R | Start/restart circuit |
 | Backspace | Reset vehicle (restarts circuit in race mode) |
 | Esc | Return to menu |
@@ -56,7 +65,7 @@ In repository Settings → Pages, select **Deploy from a branch**, **main**, **/
 ## Roadmap
 
 - [x] v0.1 — driving and basic circuit prototype
-- [ ] v0.2 — improved handling, opponent steering, collisions, race modes
+- [x] v0.2 — initial handling, opponent steering, contact response and visual improvements; further race modes pending
 - [ ] v0.3 — garage, vehicle selection and upgrades
 - [ ] v0.4 — career, economy and reputation
 - [ ] v0.5 — expanded city, traffic and fictional police mechanics
@@ -65,6 +74,6 @@ In repository Settings → Pages, select **Deploy from a branch**, **main**, **/
 
 ## Prototype limitations
 
-Arcade handling rather than a full rigid-body vehicle physics engine. Opponents follow waypoints and do not yet collide with the player. Vehicle models and audio are placeholders. No multiplayer, account system, garage or career yet. Browser compatibility and handling need playtesting.
+Arcade handling rather than a full rigid-body vehicle physics engine. Opponents still follow waypoints with speed and lane adjustments; contact response is simplified and only affects the player. Vehicle models are procedural low-poly originals; audio is synthesized and not recorded engine audio. No multiplayer, account system, garage or career yet. Browser compatibility and handling need playtesting.
 
 This repository contains an independent game prototype; no commercial racing-game assets are bundled.
