@@ -1,5 +1,6 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {setupGarage} from './garage.js';
+import {createExternalCars} from './external-cars.js';
 import {createVehicleFactory} from './vehicle-factory.js';
 import {HERO_IDS} from './vehicle-presets.js';
 const $=id=>document.getElementById(id);
@@ -153,6 +154,7 @@ function hud(){const speed=vel.length()*3.6;
  $('hud').classList.toggle('boosting',boosting);$('hud').classList.toggle('impact',impact>.22);
 $('speed').textContent=String(Math.round(speed)).padStart(3,'0');$('gear').textContent=vel.dot(new T.Vector2(Math.sin(heading),Math.cos(heading)))<-.5?'R':speed<1?'N':Math.min(6,1+Math.floor(speed/37));$('nitro').style.width=nitro+'%';$('nitrotext').textContent=Math.round(nitro)+'%';$('rpm').style.width=clamp(12+(speed%38)/38*87,12,100)+'%';drawMap()}
 function cam(dt){const f=new T.Vector3(Math.sin(heading),0,Math.cos(heading));const p=player.g.position;const d=view===0?8.8+vel.length()*.038:view===1?17:-2.3,h=view===0?3.5:view===1?9:1.32;const dest=p.clone().addScaledVector(f,-d);dest.y=h;if(view===2)camera.position.copy(dest);else camera.position.lerp(dest,1-Math.exp(-dt*5.5));camera.lookAt(p.clone().addScaledVector(f,view===2?24:4).add(new T.Vector3(0,view===2?1.5:1.05,0)));if(impact>.05){camera.position.x+=Math.sin(clock*89)*impact*.22;camera.position.y+=Math.cos(clock*71)*impact*.12}camera.fov=lerp(camera.fov,65+clamp(vel.length()/70,0,1)*13+(boosting?7:0),1-Math.exp(-dt*5));camera.updateProjectionMatrix()}
+const importedCars=createExternalCars({note:message=>{const el=$('previewmodel');if(el)el.textContent=message}});
 const garage=setupGarage({
  apply(c,o,p){
   const key=c.id,old=player;let next=playerModels.get(key);
@@ -162,6 +164,7 @@ const garage=setupGarage({
   if(HERO_IDS.includes(key))player.g.scale.set(1,1,1);else player.g.scale.set(...c.shape);
   performanceStats=p;
   const note=$('previewmodel');if(note)note.textContent=HERO_IDS.includes(key)?'INDIVIDUAL LOW-POLY MODEL':'GENERIC CONCEPT · REWORK PENDING';
+  importedCars.select(player,c,o?.color??c.color);
  },
  enter(){running=false;garageOpen=true;keys.clear();checkpoint.visible=false;bots.forEach(b=>b.g.visible=false);reset()},
  exit(){garageOpen=false}
