@@ -154,3 +154,10 @@ All 11 current GLB JSON node and material trees have now been inspected. The R34
 - Eight districts and landmarks, regional minimap and location HUD. Existing cars, career storage and Midnight Circuit route unchanged.
 - Original game geography, not a reconstruction of actual Portuguese streets; static decorative water glints.
 - Browser workflow runner pinned to Ubuntu 24.04 because Playwright 1.51.1 cannot install Chromium on Ubuntu 26.04. Visual verification still required.
+
+## v0.6.2 — Portugal Street Design
+
+- Original northern Portuguese-inspired street plan: retain the Santa Marta circuit avenues, add local curved streets and riverfront links, replace Penafiel's grid with curved connecting roads and a central roundabout. No real-world map data is used.
+- Replaced block towers with varied plaster and granite houses, terracotta pitched roofs, apartment balconies, shopfronts and workshops. Static meshes are instanced by geometry/material to control draw calls.
+- Green terrain, trees, pavements, Portuguese-style white road markings, warm streetlights, local names and a minimap based on the same road geometry.
+- Plot clearance tests protect roads, bridge lanes and the existing circuit. Elevation remains flat; there is no real water simulation or traffic. Browser visual/performance verification is required.

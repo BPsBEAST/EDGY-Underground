@@ -9,6 +9,8 @@ on:
       - 'external-cars.js'
       - 'game.js'
       - 'city-layout.mjs'
+      - 'portugal-layout.mjs'
+      - 'portugal-art.js'
       - 'garage.js'
       - 'career.js'
       - 'driving.js'
@@ -34,6 +36,7 @@ jobs:
           node tests/career.test.mjs
           node tests/driving.test.mjs
           node tests/city-layout.test.mjs
+          node tests/portugal-layout.test.mjs
       - name: Install browser and matching Three.js
         run: |
           npm install --no-save --ignore-scripts playwright@1.51.1 three@0.170.0

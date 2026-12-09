@@ -1,0 +1,83 @@
+// Fictional northern Portuguese street plan. Coordinates are shared by rendering, minimap and plot validation.
+import {ROAD_X,ROAD_Z,WORLD,DISTRICTS,worldBlocked} from './city-layout.mjs';
+function smooth(points){
+ let p=points;
+ for(let k=0;k<3;k++){
+  const out=[p[0]];
+  for(let i=1;i<p.length;i++){
+   const a=p[i-1],b=p[i];
+   out.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75]);
+  }out.push(p.at(-1));p=out.filter((v,i)=>!i||Math.hypot(v[0]-out[i-1][0],v[1]-out[i-1][1])>.001);
+ }
+ return p;
+}
+const road=(id,half,points,curved=false)=>({id,half,points:curved?smooth(points):points});
+const eastNodes=[
+ [[240,-120],[350,-103],[475,-135],[540,-117]],
+ [[240,0],[360,0],[470,24],[540,10]],
+ [[240,120],[345,137],[465,108],[540,132]]
+];
+export const STREETS=[
+ ...[-120,0,120].map(x=>road('santa-ns-'+x,10,[[x,-180],[x,180]])),
+ ...ROAD_Z.map(z=>road('cross-'+z,10,[[-180,z],[240,z]])),
+ ...eastNodes.flatMap((row,i)=>row.slice(1).map((b,j)=>{
+  const a=row[j],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2+([1,-1,1][(i+j)%3])*(j===0?12:19)];
+  return road('penafiel-ew-'+i+'-'+j,8,[a,mid,b],true);
+ })),
+ ...[0,1,2].flatMap(j=>[
+  road('penafiel-north-'+j,7,[ [eastNodes[0][j][0]+(j===0?4:12),-180],eastNodes[0][j]],false),
+  ...[0,1].map(i=>{
+   const a=eastNodes[i][j],b=eastNodes[i+1][j];
+   return road('penafiel-ns-'+j+'-'+i,7,[a,[(a[0]+b[0])/2+(j%2?25:-12),(a[1]+b[1])/2],b],true);
+  }),
+  road('penafiel-south-'+j,7,[eastNodes[2][j],[eastNodes[2][j][0]+(j%2?-15:8),180]])
+ ]),
+ road('rua-da-igreja',4.5,[[-120,-65],[-89,-78],[-65,-52],[-32,-40],[0,-55]],true),
+ road('rua-das-flores',4.5,[[0,-88],[34,-70],[48,-35],[83,-29],[120,-46]],true),
+ road('rua-da-estacao',4.5,[[-120,52],[-85,44],[-61,70],[-30,84],[0,62]],true),
+ road('rua-do-moinho',4.5,[[0,38],[31,55],[64,47],[86,76],[120,82]],true),
+ road('marginal-santa-n',5,[[120,-120],[156,-98],[164,-48],[158,-18],[150,0]],true),
+ road('marginal-santa-s',5,[[150,0],[164,36],[158,79],[158,104],[120,120]],true),
+ road('rua-do-parque',4.5,[[350,-103],[390,-75],[411,-40],[452,-8],[470,24]],true),
+ road('rua-dos-castanheiros',4.5,[[360,0],[395,32],[420,60],[465,108]],true)
+];
+export const ROUNDABOUT={x:360,z:0,radius:14,island:4.2};
+export function segmentDistance(x,z,a,b){
+ const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));
+ return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t);
+}
+export function streetDistance(x,z,street){
+ let d=Infinity;for(let i=1;i<street.points.length;i++)d=Math.min(d,segmentDistance(x,z,street.points[i-1],street.points[i]));return d;
+}
+export function roadClearance(x,z){
+ let d=Infinity;for(const s of STREETS)d=Math.min(d,streetDistance(x,z,s)-s.half);
+ return Math.min(d,Math.hypot(x-ROUNDABOUT.x,z-ROUNDABOUT.z)-ROUNDABOUT.radius);
+}
+export function nearestRoad(x,z){
+ let best=null,dist=Infinity;
+ for(const s of STREETS)for(let i=1;i<s.points.length;i++){
+  const a=s.points[i-1],b=s.points[i],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1))),px=a[0]+dx*t,pz=a[1]+dz*t,d=Math.hypot(x-px,z-pz);
+  if(d<dist){dist=d;best={x:px,z:pz,dx,dz,street:s}}
+ }return best;
+}
+export function makePlots(){
+ let seed=903;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+ const plots=[];
+ for(let z=-159;z<=159;z+=19)for(let x=-159;x<=519;x+=19){
+  const px=x+(rnd()-.5)*8,pz=z+(rnd()-.5)*8,w=8+rnd()*8,d=8+rnd()*7;
+  const radius=Math.hypot(w/2,d/2)+2.4;
+  if(px>-180&&px<180&&px+radius>173||px>220&&px-radius<227||px>=180&&px<=220||worldBlocked(px,pz)||Math.abs(pz)+radius>174||px-radius<-174||px+radius>534)continue;
+  if(roadClearance(px,pz)<radius||roadClearance(px,pz)>27)continue;
+  if(plots.some(p=>Math.abs(p.x-px)<(p.w+w)/2+4&&Math.abs(p.z-pz)<(p.d+d)/2+4))continue;
+  const east=px>220,nearRiver=(px>125&&px<180)||(px>220&&px<280);
+  const industrial=!nearRiver&&pz>65&&(px<0||px>390),kind=industrial?'workshop':east&&rnd()<.30?'apartment':rnd()<.17?'shop':'house';
+  plots.push({x:px,z:pz,w,d,kind,floors:kind==='workshop'?1:kind==='apartment'?3+Math.floor(rnd()*3):1+Math.floor(rnd()*3),color:Math.floor(rnd()*6),roof:Math.floor(rnd()*3),facing:nearestRoad(px,pz).z<pz?-1:1});
+ }
+ return plots;
+}
+export const PLOTS=makePlots();
+export const LANDMARKS=DISTRICTS.map(d=>{const p=nearestRoad(d.landmark.x,d.landmark.z);return {...d.landmark,id:d.id,x:p.x,z:p.z}});
+export function discoverStreet(x,z,visited,radius=18){
+ const p=LANDMARKS.find(l=>!visited.has(l.id)&&Math.hypot(x-l.x,z-l.z)<=radius);
+ if(p)visited.add(p.id);return p||null;
+}

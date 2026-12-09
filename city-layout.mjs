@@ -5,14 +5,14 @@ export const ROAD_X=[-120,0,120,240,360,480],ROAD_Z=[-120,0,120];
 export const CITIES=[{id:'santa',name:'Santa Marta City',x:0},{id:'penafiel',name:'Penafiel City',x:360}];
 export const BRIDGES=[{z:-120,name:'Ponte de Santa Marta'},{z:0,name:'Ponte do Cavalum'},{z:120,name:'Ponte de Penafiel'}];
 export const DISTRICTS = [
-  {id:'neon',city:'santa',name:'Neon Row',x:-60,z:-60,color:'#ff52ba',material:1,height:[18,35],landmark:{name:'Nightshift Arcade',x:-36,z:0,dx:24,dz:24,face:1}},
-  {id:'skyline',city:'santa',name:'Skyline Quarter',x:60,z:-60,color:'#65d9ff',material:0,height:[38,76],landmark:{name:'Skyline Tower',x:36,z:0,dx:-24,dz:24,face:1}},
-  {id:'iron',city:'santa',name:'Iron Works',x:-60,z:60,color:'#ffb86b',material:2,height:[6,14],landmark:{name:'Iron Works Customs',x:-36,z:120,dx:24,dz:24,face:1}},
-  {id:'after',city:'santa',name:'After Hours',x:60,z:60,color:'#ad92ff',material:1,height:[12,26],landmark:{name:'After Hours Club',x:36,z:120,dx:-24,dz:24,face:1}},
-  {id:'riverside',city:'penafiel',name:'Riverside',x:300,z:-60,color:'#47e1c0',material:2,height:[8,17],landmark:{name:'Cavalum Riverside',x:276,z:0,dx:-24,dz:24}},
-  {id:'centre',city:'penafiel',name:'Penafiel Downtown',x:420,z:-60,color:'#65d9ff',material:0,height:[25,56],landmark:{name:'Penafiel Plaza',x:444,z:0,dx:24,dz:24}},
-  {id:'customs',city:'penafiel',name:'Motor Quarter',x:300,z:60,color:'#ffb86b',material:2,height:[7,15],landmark:{name:'Cavalum Customs',x:276,z:120,dx:-24,dz:24}},
-  {id:'heights',city:'penafiel',name:'East Heights',x:420,z:60,color:'#ad92ff',material:1,height:[17,32],landmark:{name:'East Heights Arena',x:444,z:120,dx:24,dz:24}}
+  {id:'neon',city:'santa',name:'Centro Histórico',x:-60,z:-60,color:'#ff52ba',material:1,height:[18,35],landmark:{name:'Praça de Santa Marta',x:-36,z:0,dx:24,dz:24,face:1}},
+  {id:'skyline',city:'santa',name:'Bairro da Igreja',x:60,z:-60,color:'#65d9ff',material:0,height:[38,76],landmark:{name:'Largo da Igreja',x:36,z:0,dx:-24,dz:24,face:1}},
+  {id:'iron',city:'santa',name:'Zona Industrial',x:-60,z:60,color:'#ffb86b',material:2,height:[6,14],landmark:{name:'Oficinas de Santa Marta',x:-36,z:120,dx:24,dz:24,face:1}},
+  {id:'after',city:'santa',name:'Bairro da Estação',x:60,z:60,color:'#ad92ff',material:1,height:[12,26],landmark:{name:'Estação de Santa Marta',x:36,z:120,dx:-24,dz:24,face:1}},
+  {id:'riverside',city:'penafiel',name:'Marginal do Cavalum',x:300,z:-60,color:'#47e1c0',material:2,height:[8,17],landmark:{name:'Parque do Cavalum',x:276,z:0,dx:-24,dz:24}},
+  {id:'centre',city:'penafiel',name:'Centro de Penafiel',x:420,z:-60,color:'#65d9ff',material:0,height:[25,56],landmark:{name:'Praça de Penafiel',x:444,z:0,dx:24,dz:24}},
+  {id:'customs',city:'penafiel',name:'Zona das Oficinas',x:300,z:60,color:'#ffb86b',material:2,height:[7,15],landmark:{name:'Oficinas do Cavalum',x:276,z:120,dx:-24,dz:24}},
+  {id:'heights',city:'penafiel',name:'Bairro Alto',x:420,z:60,color:'#ad92ff',material:1,height:[17,32],landmark:{name:'Miradouro de Penafiel',x:444,z:120,dx:24,dz:24}}
 ];
 export function cityAt(x){return x<180?CITIES[0]:x>220?CITIES[1]:null}
 export function bridgeAt(x,z){return x>=178&&x<=222?BRIDGES.find(b=>Math.abs(z-b.z)<12)||null:null}
