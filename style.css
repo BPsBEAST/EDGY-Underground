@@ -24,3 +24,21 @@
 .cardetails h2{font:800 38px/.95 'Barlow Condensed',Impact,sans-serif;margin:10px 0}.cardetails p{font-size:12px;color:#aebbd2}.cardetails #carprice{color:var(--cyan);font-size:17px;font-weight:700}.cardetails small{font-size:10px;line-height:1.5;color:#8290a8;display:block}
 .statrow{margin:12px 0}.statrow .label{margin-bottom:6px}.statrow .bar{height:6px}.swatches{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 16px}.swatches button{height:27px;width:27px;padding:0;border:2px solid #586276}.swatches button.active{border-color:white;outline:1px solid var(--cyan)}.upgraderow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0;font-size:11px}.upgraderow button{font-size:10px;padding:8px;letter-spacing:.3px}.cardetails #caraction{width:100%;margin-top:16px}.cardetails button:disabled{opacity:.4;cursor:not-allowed}#garagefeedback{min-height:18px;color:var(--cyan)}
 @media(max-width:850px){#garage{padding:10px;gap:10px;overflow:auto}.garagehead{gap:8px;flex-wrap:wrap}.garagehead h1{font-size:36px}.garagehead button{font-size:9px;padding:9px}.garagelayout{display:flex;flex-direction:column;flex:none;gap:10px}.preview{order:-1;min-height:220px}.garagelayout aside{max-height:230px}.cardetails{overflow:visible}.previewcaption{font-size:8px}}
+
+/* Interactive 3D showroom */
+.preview{position:relative;pointer-events:auto;cursor:grab;touch-action:none;user-select:none;outline-offset:-3px;min-width:0}
+.preview.dragging{cursor:grabbing}.preview:focus-visible{outline:1px solid var(--cyan)}
+.preview>.eyebrow,.previewcaption{pointer-events:none;z-index:1}
+.previewcaption{flex-wrap:wrap;justify-content:center;text-align:center;gap:7px 15px}
+.previewtools{position:absolute;bottom:40px;left:0;right:0;display:flex;justify-content:center;gap:8px;pointer-events:none}
+.previewtools button{pointer-events:auto;cursor:pointer;font-size:10px;padding:8px 11px;letter-spacing:1px;background:#090e1ddb;border-radius:4px}
+.previewtools button[aria-pressed=true]{color:var(--cyan);border-color:var(--cyan)}
+#modelload{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;z-index:2;background:radial-gradient(ellipse,#0a1020b8,transparent 70%);pointer-events:none;text-align:center}
+#modelload b{font-size:11px;letter-spacing:2px;color:#c5eaff}
+.loadspinner{width:30px;height:30px;border-radius:50%;border:2px solid #42546a;border-top-color:var(--cyan);animation:loadspin .8s linear infinite}
+#modelload.error .loadspinner{display:none}#retrymodel{pointer-events:auto}
+@keyframes loadspin{to{transform:rotate(360deg)}}
+#startstatus{color:var(--cyan);font-size:12px;letter-spacing:1px;margin:12px 0}
+#menu button:disabled{opacity:.5;cursor:wait}
+@media(max-width:850px){.preview{min-height:320px}.previewtools{bottom:42px}.previewcaption{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.loadspinner{animation-duration:2s}}
