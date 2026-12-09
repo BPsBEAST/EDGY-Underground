@@ -1,5 +1,5 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-const manifestUrl=new URL('./assets/cars/manifest.json',import.meta.url);
+const manifestUrl=new URL('./assets/cars/manifest.json?v=051',import.meta.url);
 let manifestPromise,loaderPromise;
 function manifest(){return manifestPromise??=fetch(manifestUrl).then(r=>{if(!r.ok)throw Error('Manifest unavailable');return r.json()}).catch(e=>{manifestPromise=null;throw e})}
 function loader(){return loaderPromise??=import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader()).catch(e=>{loaderPromise=null;throw e})}
@@ -8,22 +8,21 @@ function dispose(root){
  root.traverse(n=>{if(n.geometry)geometries.add(n.geometry);for(const m of Array.isArray(n.material)?n.material:n.material?[n.material]:[]){materials.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v)}});
  for(const t of textures)t.dispose();for(const m of materials)m.dispose();for(const g of geometries)g.dispose();
 }
-function hideConcept(vehicle){vehicle.body.visible=false;for(const w of vehicle.wheels)w.pivot.visible=false}
 export function createExternalCars({note=()=>{},capacity=3}={}){
  let generation=0,current=null,pending=null;
  const cache=new Map();
- function detach(){if(current){current.vehicle.g.remove(current.asset.root);current.vehicle.g.visible=false;current=null}}
+ function detach(){if(current){current.vehicle.body.remove(current.asset.root);current.vehicle.g.visible=false;current=null}}
  function recolor(color){if(current)for(const m of current.asset.paint)m.color.setHex(color)}
  function attach(vehicle,id,asset,color){
   detach();cache.delete(id);cache.set(id,asset);
   while(cache.size>capacity){const [key,old]=cache.entries().next().value;cache.delete(key);dispose(old.root)}
-  hideConcept(vehicle);vehicle.g.scale.set(1,1,1);vehicle.g.add(asset.root);vehicle.g.visible=true;
+  vehicle.g.scale.set(1,1,1);vehicle.body.add(asset.root);vehicle.body.visible=true;vehicle.g.visible=true;
   current={id,vehicle,asset};recolor(color);note('ready');return true;
  }
  function select(vehicle,car,color){
   if(current?.id===car.id&&current.vehicle===vehicle){vehicle.g.scale.set(1,1,1);vehicle.g.visible=true;recolor(color);note('ready');return Promise.resolve(true)}
   if(pending?.id===car.id&&pending.vehicle===vehicle){pending.color=color;return pending.promise}
-  generation++;pending?.controller.abort();pending=null;detach();hideConcept(vehicle);vehicle.g.visible=false;
+  generation++;pending?.controller.abort();pending=null;detach();vehicle.g.visible=false;vehicle.flames.visible=false;
   if(cache.has(car.id))return Promise.resolve(attach(vehicle,car.id,cache.get(car.id),color));
   const task={id:car.id,vehicle,color,token:generation,controller:new AbortController()};pending=task;note('loading');
   task.promise=(async()=>{
@@ -31,7 +30,7 @@ export function createExternalCars({note=()=>{},capacity=3}={}){
    try{
     const entry=(await manifest())[car.id];if(task.token!==generation)return false;
     if(!entry||!/^[-a-z0-9]+\.glb$/i.test(entry.file))throw Error('Model not registered');
-    const url=new URL(entry.file,manifestUrl);
+    const url=new URL(entry.file,manifestUrl);if(entry.revision)url.searchParams.set('v',entry.revision);
     const [response,gl]=await Promise.all([fetch(url,{signal:task.controller.signal}),loader()]);
     if(!response.ok)throw Error('Model download failed: '+response.status);
     const data=await response.arrayBuffer();if(task.token!==generation)return false;

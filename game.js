@@ -1,9 +1,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {setupGarage} from './garage.js';
-import {createExternalCars} from './external-cars.js';
-import {createVehicleFactory} from './vehicle-factory.js';
-import {HERO_IDS} from './vehicle-presets.js';
-import {CARS} from './career.js';
+import {setupGarage} from './garage.js?v=051';
+import {createExternalCars} from './external-cars.js?v=051';
+import {CARS} from './career.js?v=051';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -74,16 +72,24 @@ const rail=mat(0x697287,{metalness:.6});for(const s of [-1,1]){box(scene,rail,35
 const route=[[0,120],[120,120],[120,0],[120,-120],[0,-120],[-120,-120],[-120,0],[-120,120],[0,120]].map(([x,z])=>new T.Vector2(x,z));
 const checkpoint=new T.Group();const ring=new T.Mesh(new T.TorusGeometry(5.8,.12,8,48),neonC);ring.position.y=5.8;checkpoint.add(ring);for(const x of [-7,7])box(checkpoint,neonC,.23,5.8,.23,x,2.9,0);scene.add(checkpoint);checkpoint.visible=false;
 // Lofted original coupe: cross sections describe a tapered, sculpted body.
-const makeCar=createVehicleFactory(scene,groundGlow,glowTex);
-let player=makeCar(0x29bddd,'s13');
-const playerModels=new Map([['s13',player]]);
+// Imported vehicles only. The rig contains effects and transform groups, never a placeholder car.
+function createVehicleRig(color){
+ const g=new T.Group(),body=new T.Group(),flames=new T.Group();
+ g.add(body,flames);g.visible=false;flames.visible=false;
+ const underglow=groundGlow(g,color,0,0,3.8,5.6,.6,.045);
+ const shadow=new T.Mesh(new T.PlaneGeometry(2.6,4.8),new T.MeshBasicMaterial({color:0x02030a,map:glowTex,transparent:true,opacity:.66,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.035;g.add(shadow);
+ // Effects are not shown until the imported vehicle is ready.
+ for(const x of [-.54,.54]){const f=new T.Mesh(new T.ConeGeometry(.095,.58,10),neonC);f.rotation.x=-Math.PI/2;f.position.set(x,.31,-2.5);flames.add(f)}
+ scene.add(g);return {g,body,flames,wheels:[],tail:{emissiveIntensity:0},underglow};
+}
+const player=createVehicleRig(0x29bddd);
 let steering=0,boosting=false,nitroLocked=false,driftChain=0,driftTotal=0,impact=0,lastSkid=null;let pos=new T.Vector2(0,120),vel=new T.Vector2(),heading=Math.PI/2,nitro=100,view=0,mode='menu',running=false,race=null,clock=0,keys=new Set(),soundOn=false,audio=null,best=null;
 try{best=Number(localStorage.getItem('edgy-midnight-best'))||null}catch{}
 let garageOpen=false,performanceStats,startPending=false,startGeneration=0;
 const botIds=['e46','r34','a80'];
 const format=t=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0');
 function showBest(){$('best').textContent='PERSONAL BEST · '+(best?format(best):'—')}showBest();
-const bots=[0xef497b,0xf6a744,0xa989ff].map((c,i)=>({...makeCar(c,['e46','r34','a80'][i]),p:new T.Vector2(),idx:1,h:Math.PI/2,speed:0,maxSpeed:34+i*2.2,finish:null}));
+const bots=[0xef497b,0xf6a744,0xa989ff].map((c,i)=>({...createVehicleRig(c),p:new T.Vector2(),idx:1,h:Math.PI/2,speed:0,maxSpeed:34+i*2.2,finish:null}));
 function reset(){steering=0;boosting=false;nitroLocked=false;driftChain=0;driftTotal=0;impact=0;lastSkid=null;player.flames.visible=false;player.body.rotation.set(0,0,0);pos.set(0,120);vel.set(0,0);heading=Math.PI/2;nitro=100;player.g.position.set(pos.x,0,pos.y);player.g.rotation.y=heading}
 function updateCheckpoint(){if(!race||race.idx>=route.length){checkpoint.visible=false;return}const p=route[race.idx],prev=route[race.idx-1];checkpoint.position.set(p.x,0,p.y);checkpoint.rotation.y=Math.atan2(p.x-prev.x,p.y-prev.y);checkpoint.visible=true}
 async function start(isRace){
@@ -104,7 +110,7 @@ async function start(isRace){
 }
 function launch(isRace){reset();mode=isRace?'race':'free';running=true;race=isRace?{idx:1,elapsed:0,count:3,finished:false,place:1}:null;for(let i=0;i<bots.length;i++){const b=bots[i];b.p.set(-8-i*7,120+(i%2?4:-4));b.idx=1;b.h=Math.PI/2;b.finish=null;b.speed=0;b.g.visible=isRace;b.g.position.set(b.p.x,0,b.p.y);b.g.rotation.y=b.h}
  updateCheckpoint();$('menu').hidden=true;$('hud').hidden=false;$('mode').textContent=isRace?'MIDNIGHT CIRCUIT':'FREE ROAM';$('objective').textContent=isRace?'Checkpoint 1 / 8':'Own the night.';$('raceinfo').textContent=isRace?'Get ready.':'Explore the city or press R to race.';$('countdown').textContent=isRace?'3':'';camera.position.set(-10,6,120);keys.clear()}
-function menu(){if(startPending)return;if(garageOpen){garage.close();return}running=false;boosting=false;player.flames.visible=false;keys.clear();$('menu').hidden=false;$('hud').hidden=true;showBest()}
+function menu(){if(startPending)return;if(garageOpen){garage.close();return}running=false;boosting=false;bots.forEach(b=>b.g.visible=false);player.flames.visible=false;keys.clear();$('menu').hidden=false;$('hud').hidden=true;showBest()}
 $('play').onclick=()=>start(false);$('race').onclick=()=>start(true);$('pause').onclick=menu;$('camera').onclick=()=>{view=(view+1)%3};
 function onKey(e,down){const k=e.code;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Backspace'].includes(k))e.preventDefault();if(down){keys.add(k);if(e.repeat)return;if(k==='Escape'){menu();return}if(k==='KeyR'&&running)start(true);if(k==='KeyC')view=(view+1)%3;if(k==='Backspace'&&running){if(mode==='race')start(true);else reset()}}else keys.delete(k)}
 addEventListener('keydown',e=>onKey(e,true));addEventListener('keyup',e=>onKey(e,false));addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)menu()});
@@ -203,12 +209,10 @@ $('retrymodel').onclick=()=>retrySelection?.();
 const botImports=bots.map(()=>createExternalCars({capacity:1}));
 const garage=setupGarage({
  apply(c,o,p){
-  const key=c.id,old=player;let next=playerModels.get(key);
-  if(!next){next=makeCar(o?.color??c.color,HERO_IDS.includes(key)?key:'generic');playerModels.set(key,next)}
-  if(old!==next){next.g.position.copy(old.g.position);next.g.rotation.copy(old.g.rotation);old.g.visible=false;old.flames.visible=false;player=next}
-  player.paint.color.setHex(o?.color??c.color);player.underglow.material.color.setHex(o?.color??c.color);
+  const color=o?.color??c.color;
+  player.underglow.material.color.setHex(color);
   performanceStats=p;
-  const chosen=player,color=o?.color??c.color;retrySelection=()=>importedCars.select(chosen,c,color);
+  retrySelection=()=>importedCars.select(player,c,color);
   return retrySelection();
  },
  enter(){running=false;garageOpen=true;keys.clear();checkpoint.visible=false;bots.forEach(b=>b.g.visible=false);reset();resetOrbit()},
