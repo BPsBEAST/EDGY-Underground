@@ -58,3 +58,6 @@
 #testfps{display:none}.testing #testfps{display:inline;color:#ffc96b}
 #paintstatus{margin:0 0 10px;color:#97a9c2}.previewtools{flex-wrap:wrap}
 @media(max-width:850px){.modeldiag{font-size:8px;top:33px}.previewtools button{font-size:9px;padding:7px 8px}}
+
+.map{width:300px}.maplabel b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.maplabel span{flex:none}
+@media(pointer:coarse){.map{width:180px}}@media(max-width:600px){.map{width:min(180px,45vw)}}

@@ -146,3 +146,11 @@ All 11 current GLB JSON node and material trees have now been inspected. The R34
 - Four discoverable landmarks on existing streets, with minimap markers and a live neighbourhood label. Discovery is session-only and grants no career reward.
 - Existing map footprint, circuit route, car assets, controls and career save are unchanged. This is a visual and exploration pass, not a larger road network; traffic and additional race routes are planned.
 - Run `node tests/city-layout.test.mjs` for deterministic map checks. Full browser rendering and driving verification are still required.
+
+## v0.6.1 — Cavalum Region
+
+- Separate fictional Santa Marta City and Penafiel City on either bank of Rio Cavalum. World bounds expand from 360 x 360 to 720 x 360 game units including the river.
+- Three driveable crossings, water, illuminated rails, welcome signs and collision protection outside bridge lanes.
+- Eight districts and landmarks, regional minimap and location HUD. Existing cars, career storage and Midnight Circuit route unchanged.
+- Original game geography, not a reconstruction of actual Portuguese streets; static decorative water glints.
+- Browser workflow runner pinned to Ubuntu 24.04 because Playwright 1.51.1 cannot install Chromium on Ubuntu 26.04. Visual verification still required.
