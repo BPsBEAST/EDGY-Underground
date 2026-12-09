@@ -126,3 +126,8 @@ This repository contains an independent game prototype; no commercial racing-gam
 - Automatic gears with speed-based shift hysteresis, smoothed RPM and engine audio linked to the same RPM signal.
 - Clear skid marks and reset simulation accumulator on a new run. Career/test mode isolation retained.
 - Run `node tests/driving.test.mjs` for deterministic longitudinal and transmission checks; browser handling still needs playtesting.
+
+### Vehicle rig and lighting
+- Conservative wheel assembly recognition by names, geometry bounds and four-corner symmetry. Models with combined geometry, ambiguous assemblies or skeletons retain static wheels; the garage reports detected rig status. No specific imported model has been certified visually.
+- Optional projected headlight and brake-light glow, fitted to vehicle dimensions without replacing imported lamp geometry. Press L or the HUD light button.
+- Dimension-aware vehicle shadows and nitro effect positioning. These are arcade visual effects, not exact manufacturer-specific lamp/exhaust geometry.

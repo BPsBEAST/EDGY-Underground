@@ -1,6 +1,6 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {setupGarage} from './garage.js?v=053';
-import {createExternalCars} from './external-cars.js?v=053';
+import {createExternalCars} from './external-cars.js?v=054';
 import {CARS} from './career.js?v=053';
 import {drivetrain,stepLongitudinal,transmission} from './driving.js?v=054';
 const $=id=>document.getElementById(id);
@@ -81,7 +81,19 @@ function createVehicleRig(color){
  const shadow=new T.Mesh(new T.PlaneGeometry(2.6,4.8),new T.MeshBasicMaterial({color:0x02030a,map:glowTex,transparent:true,opacity:.66,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.035;g.add(shadow);
  // Effects are not shown until the imported vehicle is ready.
  for(const x of [-.54,.54]){const f=new T.Mesh(new T.ConeGeometry(.095,.58,10),neonC);f.rotation.x=-Math.PI/2;f.position.set(x,.31,-2.5);flames.add(f)}
- scene.add(g);return {g,body,flames,wheels:[],tail:{emissiveIntensity:0},underglow};
+ // Ground-projected lighting avoids covering imported headlights with artificial geometry.
+ const beams=new T.Group();g.add(beams);
+ const head=groundGlow(beams,0xd1e8ff,0,6,6.6,13,.64,.04);
+ const tailGlow=groundGlow(beams,0xff2645,0,-3,3.8,4.2,.23,.041);
+ beams.visible=false;
+ function fitEffects(d){
+  head.position.z=d.length/2+4;head.scale.x=Math.max(.65,d.width/1.8);
+  tailGlow.position.z=-d.length/2-.65;tailGlow.scale.x=Math.max(.65,d.width/1.8);
+  shadow.scale.set(d.width/2.6,d.length/4.8,1);
+  underglow.scale.set(d.width/1.8,d.length/4.5,1);
+  for(let i=0;i<flames.children.length;i++){const flame=flames.children[i];flame.position.x=(i===0?-1:1)*d.width*.28;flame.position.z=-d.length/2-.20;flame.position.y=Math.min(.35,d.height*.20)}
+ }
+ scene.add(g);return {g,body,flames,wheels:[],tail:{emissiveIntensity:0},underglow,beams,head,tailGlow,fitEffects};
 }
 const player=createVehicleRig(0x29bddd);
 let reverseHold=0,gear=1,engineRPM=900,throttleNow=false;let steering=0,boosting=false,nitroLocked=false,driftChain=0,driftTotal=0,impact=0,lastSkid=null;let pos=new T.Vector2(0,120),vel=new T.Vector2(),heading=Math.PI/2,nitro=100,view=0,mode='menu',running=false,race=null,clock=0,keys=new Set(),soundOn=false,audio=null,best=null;
@@ -91,7 +103,7 @@ const botIds=['e46','e92','a80'];
 const format=t=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0');
 function showBest(){const record=testingMode?testBest:best;$('best').textContent=(testingMode?'TEST BEST · ':'PERSONAL BEST · ')+(record?format(record):'—')}showBest();
 const bots=[0xef497b,0xf6a744,0xa989ff].map((c,i)=>({...createVehicleRig(c),p:new T.Vector2(),idx:1,h:Math.PI/2,speed:0,maxSpeed:34+i*2.2,finish:null}));
-function reset(){for(const skid of skids)skid.visible=false;reverseHold=0;gear=1;engineRPM=900;throttleNow=false;steering=0;boosting=false;nitroLocked=false;driftChain=0;driftTotal=0;impact=0;lastSkid=null;player.flames.visible=false;player.body.rotation.set(0,0,0);pos.set(0,120);vel.set(0,0);heading=Math.PI/2;nitro=100;player.g.position.set(pos.x,0,pos.y);player.g.rotation.y=heading}
+function reset(){for(const skid of skids)skid.visible=false;reverseHold=0;gear=1;engineRPM=900;throttleNow=false;steering=0;boosting=false;nitroLocked=false;driftChain=0;driftTotal=0;impact=0;lastSkid=null;player.flames.visible=false;for(const w of player.wheels){w.pivot.rotation.y=0;w.spin.rotation.x=0}player.body.rotation.set(0,0,0);pos.set(0,120);vel.set(0,0);heading=Math.PI/2;nitro=100;player.g.position.set(pos.x,0,pos.y);player.g.rotation.y=heading}
 function updateCheckpoint(){if(!race||race.idx>=route.length){checkpoint.visible=false;return}const p=route[race.idx],prev=route[race.idx-1];checkpoint.position.set(p.x,0,p.y);checkpoint.rotation.y=Math.atan2(p.x-prev.x,p.y-prev.y);checkpoint.visible=true}
 async function start(isRace){
  if(startPending)return;
@@ -109,11 +121,13 @@ async function start(isRace){
  }catch(e){if(token===startGeneration)status.textContent='MODEL COULD NOT LOAD. TRY AGAIN.';console.warn(e)}
  finally{if(token===startGeneration){startPending=false;for(const id of ['play','race','garageopen','testmode'])$(id).disabled=false}}
 }
-function launch(isRace){reset();acc=0;mode=isRace?'race':'free';running=true;race=isRace?{idx:1,elapsed:0,count:3,finished:false,place:1}:null;for(let i=0;i<bots.length;i++){const b=bots[i];b.p.set(-8-i*7,120+(i%2?4:-4));b.idx=1;b.h=Math.PI/2;b.finish=null;b.speed=0;b.g.visible=isRace;b.g.position.set(b.p.x,0,b.p.y);b.g.rotation.y=b.h}
+function launch(isRace){reset();acc=0;player.beams.visible=headlights;mode=isRace?'race':'free';running=true;race=isRace?{idx:1,elapsed:0,count:3,finished:false,place:1}:null;for(let i=0;i<bots.length;i++){const b=bots[i];b.p.set(-8-i*7,120+(i%2?4:-4));b.idx=1;b.h=Math.PI/2;b.finish=null;b.speed=0;b.g.visible=isRace;b.beams.visible=isRace;b.g.position.set(b.p.x,0,b.p.y);b.g.rotation.y=b.h}
  updateCheckpoint();$('menu').hidden=true;$('hud').hidden=false;$('mode').textContent=isRace?'MIDNIGHT CIRCUIT':'FREE ROAM';$('objective').textContent=isRace?'Checkpoint 1 / 8':'Own the night.';$('raceinfo').textContent=isRace?'Get ready.':'Explore the city or press R to race.';$('countdown').textContent=isRace?'3':'';camera.position.set(-10,6,120);keys.clear()}
-function menu(){if(startPending)return;if(garageOpen){garage.close();return}running=false;boosting=false;bots.forEach(b=>b.g.visible=false);player.flames.visible=false;keys.clear();$('menu').hidden=false;$('hud').hidden=true;showBest()}
+function menu(){if(startPending)return;if(garageOpen){garage.close();return}running=false;boosting=false;player.beams.visible=false;bots.forEach(b=>b.g.visible=false);player.flames.visible=false;keys.clear();$('menu').hidden=false;$('hud').hidden=true;showBest()}
 $('play').onclick=()=>start(false);$('race').onclick=()=>start(true);$('pause').onclick=menu;$('camera').onclick=()=>{view=(view+1)%3};
-function onKey(e,down){const k=e.code;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Backspace'].includes(k))e.preventDefault();if(down){keys.add(k);if(e.repeat)return;if(k==='Escape'){menu();return}if(k==='KeyR'&&running)start(true);if(k==='KeyC')view=(view+1)%3;if(k==='Backspace'&&running){if(mode==='race')start(true);else reset()}}else keys.delete(k)}
+let headlights=true;function toggleLights(){headlights=!headlights;player.beams.visible=running&&headlights;$('lights').setAttribute('aria-pressed',String(headlights));$('lights').textContent=headlights?'LIGHTS ON':'LIGHTS OFF'}
+$('lights').onclick=toggleLights;
+function onKey(e,down){const k=e.code;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Backspace'].includes(k))e.preventDefault();if(down){keys.add(k);if(e.repeat)return;if(k==='Escape'){menu();return}if(k==='KeyR'&&running)start(true);if(k==='KeyC')view=(view+1)%3;if(k==='KeyL'&&running)toggleLights();if(k==='Backspace'&&running){if(mode==='race')start(true);else reset()}}else keys.delete(k)}
 addEventListener('keydown',e=>onKey(e,true));addEventListener('keyup',e=>onKey(e,false));addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)menu()});
 document.querySelectorAll('[data-key]').forEach(b=>{const key=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(key)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>keys.delete(key))});
 const held=(...k)=>k.some(x=>keys.has(x));
@@ -148,7 +162,7 @@ function drive(dt){
  impact*=Math.exp(-dt*5);
  player.g.position.set(pos.x,0,pos.y);player.g.rotation.y=heading;player.body.rotation.z=lerp(player.body.rotation.z,-steering*clamp(Math.abs(speed)/35,0,1)*.075,dt*7);player.body.rotation.x=lerp(player.body.rotation.x,(brake?-.035:throttle?.022:0),dt*7);
  const trans=transmission(vel.dot(forward),performanceStats.speed,gear,throttleNow,boosting);gear=trans.gear;engineRPM=lerp(engineRPM,trans.rpm,1-Math.exp(-dt*12));
- player.tail.emissiveIntensity=brake||handbrake?6:2.5;player.flames.visible=boosting;
+ player.tail.emissiveIntensity=brake||handbrake?6:2.5;player.tailGlow.material.opacity=brake||handbrake?.70:.23;player.flames.visible=boosting;
  for(const w of player.wheels){if(w.front)w.pivot.rotation.y=steering*.38;w.spin.rotation.x+=longitudinal*dt/w.radius}
 }
 function advanceRace(dt){
@@ -210,7 +224,7 @@ const importedCars=createExternalCars({capacity:3,note:(state,meta)=>{
  $('previewmodel').textContent=state==='ready'?'3D VEHICLE':state==='loading'?'LOADING 3D MODEL':'MODEL UNAVAILABLE';
  $('modelload').hidden=state==='ready';$('modelload').classList.toggle('error',state==='error');
  $('loadmessage').textContent=state==='error'?'UNABLE TO LOAD VEHICLE':'LOADING VEHICLE';$('retrymodel').hidden=state!=='error';
- const info=$('modeldetails');info.textContent=state==='ready'&&meta?((meta.bytes/1e6).toFixed(2)+' MB · '+meta.triangles.toLocaleString('en-US')+' TRI · '+meta.meshes+' MESHES · '+meta.loadMs+' MS · '+(meta.paint?'PAINT READY':'FACTORY PAINT ONLY')):state==='error'?(meta?.message||'Model unavailable'):'Preparing model…';
+ const info=$('modeldetails');info.textContent=state==='ready'&&meta?((meta.bytes/1e6).toFixed(2)+' MB · '+meta.triangles.toLocaleString('en-US')+' TRI · '+meta.meshes+' MESHES · '+meta.loadMs+' MS · '+(meta.paint?'PAINT READY':'FACTORY PAINT ONLY')+' · '+(meta.wheels===4?'4 WHEELS RIGGED':'STATIC WHEELS')):state==='error'?(meta?.message||'Model unavailable'):'Preparing model…';
  $('paintstatus').textContent=state==='ready'?(meta?.paint?'Body paint supported.':'This model has no recognized editable body paint material. Neon color still changes.'):' ';
 }});
 $('retrymodel').onclick=()=>retrySelection?.();
@@ -223,7 +237,7 @@ const garage=setupGarage({
   retrySelection=()=>importedCars.select(player,c,color);
   return retrySelection();
  },
- enter(){running=false;garageOpen=true;keys.clear();checkpoint.visible=false;bots.forEach(b=>b.g.visible=false);reset();resetOrbit();syncStudio()},
+ enter(){running=false;player.beams.visible=false;garageOpen=true;keys.clear();checkpoint.visible=false;bots.forEach(b=>b.g.visible=false);reset();resetOrbit();syncStudio()},
  exit(){garageOpen=false;camera.clearViewOffset();syncStudio()},
  onModeChange(value){testingMode=value;race=null;checkpoint.visible=false;showBest();$('testhud').hidden=!value;vel.set(0,0)}
 });

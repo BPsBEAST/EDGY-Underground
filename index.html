@@ -4,18 +4,18 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EDGY Underground | Midnight District</title>
 <meta name="theme-color" content="#090a15">
-<link rel="stylesheet" href="./style.css?v=054">
+<link rel="stylesheet" href="./style.css?v=054b">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
 <body>
 <div id="world"></div>
 <div id="hud" hidden><div id="testhud" hidden>TEST RUN · CAREER NOT SAVED</div>
   <div class="brand"><b>EDGY<span>UNDERGROUND</span></b><small> MIDNIGHT DISTRICT / V0.5.4</small></div>
-  <div class="topright"><button id="sound" aria-label="Toggle engine sound">SOUND OFF</button><button id="camera" aria-label="Change camera">CAM</button><button id="pause">ESC · MENU</button></div>
+  <div class="topright"><button id="sound" aria-label="Toggle engine sound">SOUND OFF</button><button id="camera" aria-label="Change camera">CAM</button><button id="lights" aria-pressed="true" aria-label="Toggle projected lights">LIGHTS ON</button><button id="pause">ESC · MENU</button></div>
   <div class="objective"><div class="eyebrow" id="mode">FREE ROAM</div><h2 id="objective">Own the night.</h2><p id="raceinfo">Explore the city or press R to race.</p><div id="countdown" aria-live="polite"></div></div>
   <div id="nav" hidden><i>▲</i><span>0 M</span><small>NEXT CHECKPOINT</small></div><div class="map"><canvas id="map" width="220" height="220"></canvas><div class="maplabel">MIDNIGHT DISTRICT <span>▲ N</span></div></div>
   <div class="telemetry"><div class="speed"><span id="speed">000</span><small>KM/H</small></div><div class="gear">GEAR <b id="gear">N</b></div><div class="label">NITRO <span id="nitrotext">100%</span></div><div class="bar"><i id="nitro"></i></div><div id="driftscore">DRIFT SCORE · 0</div><div class="label">RPM <span id="rpmvalue">900</span></div><div class="bar rpm"><i id="rpm"></i></div></div>
-  <div class="controls">W A S D / ARROWS · DRIVE <span>SPACE · DRIFT</span> <span>SHIFT · NITRO</span> <span>C · CAMERA</span> <span>R · RACE</span> <span>BACKSPACE · RESET</span></div>
+  <div class="controls">W A S D / ARROWS · DRIVE <span>SPACE · DRIFT</span> <span>SHIFT · NITRO</span> <span>C · CAMERA</span> <span>L · LIGHTS</span> <span>R · RACE</span> <span>BACKSPACE · RESET</span></div>
   <div id="touch"><div><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button></div><div><button data-key="Space">DRIFT</button><button data-key="ShiftLeft">N₂O</button><button data-key="ArrowDown">▼</button><button data-key="ArrowUp">▲</button></div></div>
 </div>
 <main id="menu">
@@ -27,5 +27,5 @@
 </section>
 <div id="error" hidden></div>
 <noscript>Enable JavaScript to play EDGY Underground.</noscript>
-<script type="module">import('./game.js?v=054').catch(e=>{const el=document.getElementById('error');el.hidden=false;el.textContent='Unable to start the 3D engine. Check WebGL and your connection, then reload. '+e.message;});</script>
+<script type="module">import('./game.js?v=054b').catch(e=>{const el=document.getElementById('error');el.hidden=false;el.textContent='Unable to start the 3D engine. Check WebGL and your connection, then reload. '+e.message;});</script>
 </body></html>

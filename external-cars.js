@@ -1,4 +1,5 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import {identifyWheels} from './vehicle-rig.js?v=054';
 const manifestUrl=new URL('./assets/cars/manifest.json?v=052',import.meta.url);
 let manifestPromise,loaderPromise;
 function manifest(){return manifestPromise??=fetch(manifestUrl,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Manifest unavailable');return r.json()}).catch(e=>{manifestPromise=null;throw e})}
@@ -15,12 +16,12 @@ function dispose(root){
 export function createExternalCars({note=()=>{},capacity=3}={}){
  let generation=0,current=null,pending=null;
  const cache=new Map();
- function detach(){if(current){current.vehicle.body.remove(current.asset.root);current.vehicle.g.visible=false;current=null}}
+ function detach(){if(current){current.vehicle.body.remove(current.asset.root);current.vehicle.wheels=[];current.vehicle.g.visible=false;current=null}}
  function recolor(color){if(current)for(const m of current.asset.paint)m.color.setHex(color)}
  function attach(vehicle,id,asset,color){
   detach();cache.delete(id);cache.set(id,asset);
   while(cache.size>capacity){const [key,old]=cache.entries().next().value;cache.delete(key);dispose(old.root)}
-  vehicle.g.scale.set(1,1,1);vehicle.body.add(asset.root);vehicle.body.visible=true;vehicle.g.visible=true;
+  vehicle.g.scale.set(1,1,1);vehicle.body.add(asset.root);vehicle.wheels=asset.wheels;for(const w of vehicle.wheels){w.pivot.rotation.y=0;w.spin.rotation.x=0}vehicle.fitEffects?.(asset.dimensions);vehicle.body.visible=true;vehicle.g.visible=true;
   current={id,vehicle,asset};recolor(color);note('ready',asset.metrics);return true;
  }
  function select(vehicle,car,color){
@@ -48,7 +49,9 @@ export function createExternalCars({note=()=>{},capacity=3}={}){
     const scale=(Number(entry.length)||4.5)/size.z;
     const wrapper=new T.Group();wrapper.add(aligned);aligned.scale.setScalar(scale);aligned.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
     const paint=new Set();root.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m?.color&&!m.map&&/^(car[_ .-]?body[_ .-]?paint|body[_ .-]?paint|paint|carosserie|carpaint)(?:[_. -].*)?$/i.test(m.name||''))paint.add(m)}});
-    const metrics=assetMetrics(root,data.byteLength,paint,performance.now()-started);const result=attach(vehicle,car.id,{root:wrapper,paint,metrics},task.color);root=null;return result;
+    wrapper.updateMatrixWorld(true);const dimensions={length:size.z*scale,width:size.x*scale,height:size.y*scale};
+    const wheels=identifyWheels(wrapper,dimensions.length,dimensions.width);
+    const metrics={...assetMetrics(wrapper,data.byteLength,paint,performance.now()-started),wheels:wheels.length};const result=attach(vehicle,car.id,{root:wrapper,paint,metrics,wheels,dimensions},task.color);root=null;return result;
    }catch(e){if(root)dispose(root);if(task.token===generation){vehicle.g.visible=false;note('error',{message:task.controller.signal.aborted?'Download timed out. Retry.':String(e.message||e)});console.warn('Vehicle import',car.id,e)}return false}
    finally{clearTimeout(timeout);if(pending===task)pending=null}
   })();return task.promise;
