@@ -30,7 +30,7 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
   const geo=new T.PlaneGeometry(hi-lo,960,Math.ceil((hi-lo)/(lowDetail?6:4)),lowDetail?160:240);geo.rotateX(-Math.PI/2);geo.translate((lo+hi)/2,0,0);
   const pos=geo.attributes.position,colors=[],c=new T.Color();
   for(let i=0;i<pos.count;i++){
-   const x=pos.getX(i),z=pos.getZ(i),h=scenicHeight(x,z)+surfaceHeight(x,z)+.12;pos.setY(i,h);
+   const x=pos.getX(i),z=pos.getZ(i),h=scenicHeight(x,z)+surfaceHeight(x,z)+.08;pos.setY(i,h);
    const v=.82+.13*Math.sin(x*.055+z*.039)+.05*Math.cos(z*.13);
    c.setRGB(v,v*(.94+.06*Math.sin(z*.023)),v*.86);colors.push(c.r,c.g,c.b);
   }
@@ -42,14 +42,17 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
   p.push(street.points.at(-1));
   for(let i=0;i<p.length;i++){
    const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;
-   for(const k of [-1,1]){const x=p[i][0]+k*dz/l*half,z=p[i][1]-k*dx/l*half;v.push(x,surfaceHeight(x,z)+y,z);uv.push(x/360,z/360)}
-   if(i){const n=i*2;idx.push(n-2,n,n-1,n-1,n,n+1)}
+   // Subdivide across the carriageway as well as along it. A two-edge
+   // strip could intersect the convex terrain in the middle on slopes.
+   const cols=8;
+   for(let j=0;j<=cols;j++){const k=j/cols*2-1,x=p[i][0]+k*dz/l*half,z=p[i][1]-k*dx/l*half;v.push(x,surfaceHeight(x,z)+y,z);uv.push(x/360,z/360)}
+   if(i)for(let j=0;j<cols;j++){const n=i*(cols+1)+j,prev=n-cols-1;idx.push(prev,n,prev+1,prev+1,n,n+1)}
   }
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
   // Upward winding independent of path direction; double-sided surfaces keep junctions robust.
   const mesh=new T.Mesh(geo,material);root.add(mesh);
  }
- asphalt.side=T.DoubleSide;roadSide.side=T.DoubleSide;
+ asphalt.side=T.DoubleSide;roadSide.side=T.DoubleSide;roadSide.polygonOffset=true;roadSide.polygonOffsetFactor=-1;roadSide.polygonOffsetUnits=-1;
  function sample(street,step,fn){
   let remaining=step/2;
   for(let i=1;i<street.points.length;i++){
@@ -62,7 +65,7 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
  for(const s of STREETS){
   // The straight trans-river deck is already built; sidewalk ribbons do not extend beyond its width.
   ribbon(s,s.half+(s.id.startsWith('cross-')?1:1.4),.025,roadSide);
-  ribbon(s,s.half,.055,asphalt);
+  ribbon(s,s.half,.066,asphalt);
   sample(s,10,(x,z,dx,dz)=>{
    if(STREETS.some(o=>o!==s&&streetDistance(x,z,o)<o.half+2)||Math.hypot(x-ROUNDABOUT.x,z-ROUNDABOUT.z)<ROUNDABOUT.radius+2)return;
    const a=Math.atan2(dx,dz);

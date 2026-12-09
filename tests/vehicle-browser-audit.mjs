@@ -43,8 +43,22 @@ try{
    await page.screenshot({path:resolve(folder,file+'-orbit.png')});
    await page.locator('#resetorbit').click();
    const action=page.locator('#caraction');if(await action.isEnabled())await action.click();
-   results.push({name,loaded:true,diagnostics:diag});
-  }catch(e){results.push({name,loaded:false,error:String(e)});await page.screenshot({path:resolve(folder,file+'-error.png')}).catch(()=>{})}
+   // Drive every model, not just the final selected car.
+   await page.locator('#garageback').click();
+   await page.locator('#play').click();
+   await page.locator('#hud').waitFor({state:'visible',timeout:90000});
+   await page.keyboard.down('w');await page.waitForTimeout(1000);
+   await page.keyboard.down('a');await page.waitForTimeout(350);await page.keyboard.up('a');await page.keyboard.up('w');
+   const speed=Number(await page.locator('#speed').textContent());
+   assert(speed>0,'Vehicle did not accelerate: '+name);
+   const wheelCount=Number(await page.locator('#testhud').getAttribute('data-wheels'));
+   const spins=(await page.locator('#testhud').getAttribute('data-spin')||'').split(',').filter(Boolean).map(Number);
+   assert(wheelCount===0||wheelCount===4,'Incomplete wheel set');
+   if(wheelCount===4)assert(spins.length===4&&spins.every(Number.isFinite)&&spins.some(v=>Math.abs(v)>.001),'Wheel animation did not advance');
+   await page.screenshot({path:resolve(folder,file+'-driving.png')});
+   await page.keyboard.press('Escape');await page.locator('#garageopen').click();
+   results.push({name,loaded:true,diagnostics:diag,driven:true,wheelCount,spins});
+  }catch(e){results.push({name,loaded:false,error:String(e)});await page.screenshot({path:resolve(folder,file+'-error.png')}).catch(()=>{});await page.keyboard.up('w');await page.keyboard.up('a');if(await page.locator('#hud').isVisible())await page.keyboard.press('Escape');if(await page.locator('#menu').isVisible())await page.locator('#garageopen').click()}
  }
  await page.locator('#garageback').click();
  await page.locator('#play').click();

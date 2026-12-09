@@ -1,9 +1,25 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {identifyWheels} from './vehicle-rig.js?v=055';
+import {identifyWheels} from './vehicle-rig.js?v=066';
 const manifestUrl=new URL('./assets/cars/manifest.json?v=052',import.meta.url);
 let manifestPromise,loaderPromise;
 function manifest(){return manifestPromise??=fetch(manifestUrl,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Manifest unavailable');return r.json()}).catch(e=>{manifestPromise=null;throw e})}
 function loader(){return loaderPromise??=import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader()).catch(e=>{loaderPromise=null;throw e})}
+// Imported models are small relative to the city; avoid stale animated/skinned
+// mesh bounds causing pieces to pop in and out at the camera edge.
+function stabilizeMeshes(root){
+ root.updateMatrixWorld(true);const seen=new Set(),duplicates=[];let count=0;
+ root.traverse(o=>{
+  if(!o.isMesh)return;o.frustumCulled=false;count++;
+  // Only remove truly identical shared geometry/material at identical world
+  // transforms. Never touch skinned meshes, morphs, or different materials.
+  if(o.isSkinnedMesh||o.morphTargetInfluences?.length||!o.geometry||o.children.length)return;
+  const materials=(Array.isArray(o.material)?o.material:[o.material]).map(m=>m?.uuid).join(',');
+  const key=o.geometry.uuid+':'+materials+':'+o.matrixWorld.elements.map(x=>Math.round(x*1e7)).join(',');
+  if(seen.has(key))duplicates.push(o);else seen.add(key);
+ });
+ for(const o of duplicates)o.removeFromParent();
+ return {meshesStabilized:count,duplicates:duplicates.length};
+}
 function assetMetrics(root,bytes,paint,loadMs){
  let meshes=0,triangles=0;root.traverseVisible(n=>{if(n.isMesh&&n.geometry){meshes++;const count=n.geometry.index?.count??n.geometry.attributes.position?.count??0;triangles+=Math.floor(count/3)}});
  return {meshes,triangles,bytes,paint:paint.size,loadMs:Math.round(loadMs)};
@@ -51,9 +67,9 @@ export function createExternalCars({note=()=>{},capacity=3}={}){
     // Explicit, untextured paint materials found in the current GLB metadata.
     const extraPaint={gt3rs:['Paint11Mtl','Paint1Mtl','Paint21Mtl','Paint2Mtl'],gc8:['Body1Mtl']}[car.id]||[];
     const paint=new Set();root.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m?.color&&!m.map&&(extraPaint.includes(m.name)||/^(car[_ .-]?body[_ .-]?paint|body[_ .-]?paint|paint|carosserie|carpaint)(?:[_. -].*|[0-9]+)?$/i.test(m.name||'')))paint.add(m)}});
-    wrapper.updateMatrixWorld(true);const dimensions={length:size.z*scale,width:size.x*scale,height:size.y*scale};
+    wrapper.updateMatrixWorld(true);const stability=stabilizeMeshes(wrapper);const dimensions={length:size.z*scale,width:size.x*scale,height:size.y*scale};
     const wheels=identifyWheels(wrapper,dimensions.length,dimensions.width,car.id);
-    const metrics={...assetMetrics(wrapper,data.byteLength,paint,performance.now()-started),wheels:wheels.length};const result=attach(vehicle,car.id,{root:wrapper,paint,metrics,wheels,dimensions},task.color);root=null;return result;
+    const metrics={...assetMetrics(wrapper,data.byteLength,paint,performance.now()-started),wheels:wheels.length,...stability};const result=attach(vehicle,car.id,{root:wrapper,paint,metrics,wheels,dimensions},task.color);root=null;return result;
    }catch(e){if(root)dispose(root);if(task.token===generation){vehicle.g.visible=false;note('error',{message:task.controller.signal.aborted?'Download timed out. Retry.':String(e.message||e)});console.warn('Vehicle import',car.id,e)}return false}
    finally{clearTimeout(timeout);if(pending===task)pending=null}
   })();return task.promise;

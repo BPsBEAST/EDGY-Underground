@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {wheelSteer,wheelTravel,advanceSpin,damp} from '../vehicle-motion.mjs';
+assert.equal(wheelSteer(0,.8,2.5,1.6),0);
+assert.ok(wheelSteer(.35,.8,2.5,1.6)>wheelSteer(.35,-.8,2.5,1.6));
+assert.ok(wheelSteer(-.35,-.8,2.5,1.6)<wheelSteer(-.35,.8,2.5,1.6));
+const base={forward:1,lateral:0,yawDelta:0,x:0,z:0};
+assert.equal(wheelTravel(base),1);assert.equal(wheelTravel({...base,forward:-1}),-1);
+assert.equal(wheelTravel({...base,locked:true}),0);
+assert.ok(wheelTravel({...base,yawDelta:.1,x:.8})<wheelTravel({...base,yawDelta:.1,x:-.8}));
+assert.ok(Math.abs(advanceSpin(0,Math.PI*.6,.3))<1e-9);
+assert.ok(advanceSpin(0,-.3,.3)<0);assert.ok(Math.abs(advanceSpin(0,1e5,.3))<=Math.PI);
+assert.ok(damp(0,1,.01)<damp(0,1,.1));
+console.log('Wheel steering, actual displacement, reverse, brake lock and spin wrapping passed.');

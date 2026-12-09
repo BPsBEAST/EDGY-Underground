@@ -38,10 +38,11 @@ function axleYaw(o){
  const yaw=Math.atan2(-z,x);return Math.abs(yaw)<.75?yaw:0;
 }
 export function identifyWheels(root,length,width,id){
- const layout=WHEEL_LAYOUTS[id];if(!layout)return [];
+ const layout=WHEEL_LAYOUTS[id];
  root.updateMatrixWorld(true);
  let hasSkin=false;root.traverse(o=>{if(o.isSkinnedMesh||o.isBone)hasSkin=true});if(hasSkin)return [];
  const plan=[];
+ if(!layout)return identifyNamedWheels(root,length,width);
  for(const spec of layout){
   let primary,spin,steer;
   if(spec.parent){const parent=findNamed(root,spec.parent);if(!parent)return [];const p=matchChildren(parent,spec.primary);if(p.length!==1)return [];primary=p[0];spin=matchChildren(parent,spec.spin);steer=matchChildren(parent,spec.steer)}
@@ -59,10 +60,50 @@ export function identifyWheels(root,length,width,id){
  const all=['FP','FN','RP','RN'].map(slot=>plan.find(p=>p.slot===slot));
  for(const [a,b] of [[all[0],all[1]],[all[2],all[3]]])if(Math.abs(a.c.z-b.c.z)>.16||Math.abs(a.c.y-b.c.y)>.12||Math.abs(a.c.x+b.c.x)>.22||Math.abs(a.s.y-b.s.y)>.15)return [];
  if(all[0].c.z-all[2].c.z<length*.40)return [];
- // Create all pivots only after every wheel and transform has passed validation.
+ return mountWheels(root,all);
+}
+// For additional imported cars, accept only complete, separately named and
+// geometrically verified assemblies. Never cut body geometry or skin hierarchies.
+function identifyNamedWheels(root,length,width){
+ const slots=new Map();
+ root.traverse(o=>{
+  if(!/wheel|tyre|tire|rim|jante|pneu/i.test(o.name||'')||/steering|spare|cover|arch|well|house|caliper|brake|disc|hub/i.test(o.name||'')||!orthogonal(o))return;
+  const b=new T.Box3().setFromObject(o,true),s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3());
+  const slot=classifyWheel({x:c.x,y:c.y,z:c.z,dx:s.x,dy:s.y,dz:s.z},length,width);
+  if(!slot)return;
+  const primary=/tyre|tire|pneu/i.test(o.name||''),score=(primary?3:1)+(o.isMesh?0:1);
+  if(!slots.has(slot))slots.set(slot,[]);
+  slots.get(slot).push({o,c,s,score,primary});
+ });
+ const all=[];
+ for(const slot of ['FP','FN','RP','RN']){
+  const candidates=slots.get(slot)||[];
+  const outer=candidates.filter(a=>!candidates.some(b=>a!==b&&isAncestor(b.o,a.o)));
+  if(!outer.length)return [];
+  // Prefer a complete wheel group or a tire as anchor. Sibling rim pieces can
+  // be included only if their bounds and centres match that same corner.
+  outer.sort((a,b)=>b.score-a.score||b.s.y-a.s.y);
+  const a=outer[0];if(!a.primary&&a.o.isMesh&&!/wheel/i.test(a.o.name))return [];
+  if(a.s.y<.35||a.s.z<.35)return [];
+  const spin=outer.filter(b=>b.c.distanceTo(a.c)<.12&&b.s.y<=a.s.y*1.12&&b.s.z<=a.s.z*1.12).map(b=>b.o);
+  if(spin.length!==outer.length)return [];
+  // Reject suspicious geometry that contains fixed brake calipers inside a
+  // proposed rotating assembly, rather than spinning the brake hardware.
+  let unsafe=false;for(const o of spin)o.traverse(n=>{if(/caliper|brake[_ -]?cal/i.test(n.name||''))unsafe=true});
+  if(unsafe)return [];
+  all.push({spin,steer:[],c:a.c,s:a.s,slot,yaw:axleYaw(a.o)});
+ }
+ for(const [a,b] of [[all[0],all[1]],[all[2],all[3]]])if(Math.abs(a.c.z-b.c.z)>.12||Math.abs(a.c.y-b.c.y)>.10||Math.abs(a.c.x+b.c.x)>.17||Math.abs(a.s.y-b.s.y)>.12)return [];
+ if(all[0].c.z-all[2].c.z<length*.40)return [];
+ return mountWheels(root,all);
+}
+function isAncestor(a,b){for(let p=b.parent;p;p=p.parent)if(p===a)return true;return false}
+function mountWheels(root,all){
+ const wheelbase=(all[0].c.z+all[1].c.z-all[2].c.z-all[3].c.z)/2;
+ const track=(Math.abs(all[0].c.x-all[1].c.x)+Math.abs(all[2].c.x-all[3].c.x))/2;
  return all.map(({spin:parts,steer,c,s,slot,yaw})=>{
   const pivot=new T.Group(),axis=new T.Group(),spin=new T.Group();pivot.position.copy(c);axis.rotation.y=yaw;root.add(pivot);pivot.add(axis);axis.add(spin);root.updateMatrixWorld(true);
   for(const o of parts)spin.attach(o);for(const o of steer)pivot.attach(o);
-  return {pivot,spin,front:slot[0]==='F',radius:Math.max(.13,s.y/2)};
+  return {pivot,spin,front:slot[0]==='F',radius:Math.max(.13,s.y/2),x:c.x,z:c.z,wheelbase,track,baseYaw:yaw};
  });
 }

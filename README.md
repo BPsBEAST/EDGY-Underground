@@ -181,3 +181,10 @@ All 11 current GLB JSON node and material trees have now been inspected. The R34
 - Touch-device detection, automatic lower render resolution, 30 FPS target, adaptive pixel ratio down to 0.65, shorter camera distance and reduced decorative vegetation/lighting. No changes to road collision or vehicle roster. Desktop retains its higher profile. Quality selector cycles Auto/Low/High and persists locally; mobile antialias and initial geometry density remain fixed until reload/device change.
 - Multi-pointer controls (steer/accelerate/brake/drift/nitro), touch reset/race, safe-area HUD, portrait/landscape responsive menu and garage, horizontal car picker, pinch zoom and one-finger orbit. Mobile car cache reduced to one model.
 - Mobile logic tests and Chromium touch emulation smoke test added to CI. Native iOS Safari and physical phone frame rates are not certified.
+
+## v0.6.6 — Vehicle Motion & Stability
+
+- Wheel rotation follows actual displacement, including reversing, corner inside/outside speed and rear handbrake lock. Front steering uses wheelbase/track geometry and smoothed steering. Body pitch/roll reduced to avoid excessive wheel clipping.
+- Conservative additional named-wheel discovery for non-skinned assets; existing four explicit layouts retained. Cars with merged/skinned/unverified wheel geometry remain static rather than being destructively modified.
+- Disable per-mesh frustum culling on imported vehicles; remove only identical shared static geometry/material/transform duplicates. Improve depth precision, road/ground effects depth bias and cross-road terrain tessellation to address possible flicker sources. No visual flicker-free certification yet.
+- Added wheel kinematics tests and browser driving screenshots/checks for each car. No new vehicle assets.
