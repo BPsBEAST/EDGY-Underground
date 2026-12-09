@@ -1,5 +1,5 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {identifyWheels} from './vehicle-rig.js?v=054';
+import {identifyWheels} from './vehicle-rig.js?v=055';
 const manifestUrl=new URL('./assets/cars/manifest.json?v=052',import.meta.url);
 let manifestPromise,loaderPromise;
 function manifest(){return manifestPromise??=fetch(manifestUrl,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Manifest unavailable');return r.json()}).catch(e=>{manifestPromise=null;throw e})}
@@ -48,9 +48,9 @@ export function createExternalCars({note=()=>{},capacity=3}={}){
     if(!Number.isFinite(size.z)||size.z<=0||size.y<=0)throw Error('Invalid vehicle bounds');
     const scale=(Number(entry.length)||4.5)/size.z;
     const wrapper=new T.Group();wrapper.add(aligned);aligned.scale.setScalar(scale);aligned.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
-    const paint=new Set();root.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m?.color&&!m.map&&/^(car[_ .-]?body[_ .-]?paint|body[_ .-]?paint|paint|carosserie|carpaint)(?:[_. -].*)?$/i.test(m.name||''))paint.add(m)}});
+    const paint=new Set();root.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m?.color&&!m.map&&/^(car[_ .-]?body[_ .-]?paint|body[_ .-]?paint|paint|carosserie|carpaint)(?:[_. -].*|[0-9]+)?$/i.test(m.name||''))paint.add(m)}});
     wrapper.updateMatrixWorld(true);const dimensions={length:size.z*scale,width:size.x*scale,height:size.y*scale};
-    const wheels=identifyWheels(wrapper,dimensions.length,dimensions.width);
+    const wheels=identifyWheels(wrapper,dimensions.length,dimensions.width,car.id);
     const metrics={...assetMetrics(wrapper,data.byteLength,paint,performance.now()-started),wheels:wheels.length};const result=attach(vehicle,car.id,{root:wrapper,paint,metrics,wheels,dimensions},task.color);root=null;return result;
    }catch(e){if(root)dispose(root);if(task.token===generation){vehicle.g.visible=false;note('error',{message:task.controller.signal.aborted?'Download timed out. Retry.':String(e.message||e)});console.warn('Vehicle import',car.id,e)}return false}
    finally{clearTimeout(timeout);if(pending===task)pending=null}

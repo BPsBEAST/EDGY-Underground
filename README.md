@@ -131,3 +131,9 @@ This repository contains an independent game prototype; no commercial racing-gam
 - Conservative wheel assembly recognition by names, geometry bounds and four-corner symmetry. Models with combined geometry, ambiguous assemblies or skeletons retain static wheels; the garage reports detected rig status. No specific imported model has been certified visually.
 - Optional projected headlight and brake-light glow, fitted to vehicle dimensions without replacing imported lamp geometry. Press L or the HUD light button.
 - Dimension-aware vehicle shadows and nitro effect positioning. These are arcade visual effects, not exact manufacturer-specific lamp/exhaust geometry.
+
+## v0.5.5 — Vehicle Validation
+- GLB node/material trees inspected for S13, EK9, Clio, Evo IX, E46, E92 and 996; wheel bounds calculated from transformed position accessor bounds for S13, EK9, Clio and Evo IX.
+- Explicit wheel layouts for those four models; wheel/tire/disc meshes rotate independently of brake calipers. A geometry symmetry check and transform check must still pass at runtime. Pre-turned wheel axes are estimated from tire vertices; static fallback remains mandatory if validation fails.
+- Unverified vehicles remain static instead of being modified by name guessing. The S13 secondary paint material name is recognized.
+- No new vehicle files, no city changes. Full WebGL/visual inspection remains required before declaring the roster complete.

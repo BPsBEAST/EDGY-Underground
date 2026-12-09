@@ -9,34 +9,60 @@ export function classifyWheel(box,length,width){
  if(dy<.22||dy>1.05||dz<.22||dz>1.05||dx>.8||dx<.035||Math.abs(dy-dz)>Math.max(dy,dz)*.35)return null;
  return (z>0?'F':'R')+(x>0?'P':'N');
 }
-export function identifyWheels(root,length,width){
- root.updateMatrixWorld(true);
- let hasSkin=false;root.traverse(o=>{if(o.isSkinnedMesh||o.isBone)hasSkin=true});
- if(hasSkin)return [];
- const candidates=[];
- root.traverse(o=>{
-  if(o===root||!/(wheel|tyre|tire|rim|jante|pneu|roue)/i.test(o.name||'')||/(steer|spare|caliper|brake|disc|disk|logo|cover|arch|well)/i.test(o.name||''))return;
-  const b=new T.Box3().setFromObject(o,true),s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3());
-  const slot=classifyWheel({x:c.x,y:c.y,z:c.z,dx:s.x,dy:s.y,dz:s.z},length,width);
-  if(!slot)return;
-  // Reject shear: Object3D.attach cannot preserve arbitrary non-orthogonal transforms.
-  const e=o.matrixWorld.elements,axes=[new T.Vector3(e[0],e[1],e[2]),new T.Vector3(e[4],e[5],e[6]),new T.Vector3(e[8],e[9],e[10])];
-  if(axes.some(v=>v.length()<1e-8))return;axes.forEach(v=>v.normalize());
-  if(Math.abs(axes[0].dot(axes[1]))>.001||Math.abs(axes[0].dot(axes[2]))>.001||Math.abs(axes[1].dot(axes[2]))>.001)return;
-  candidates.push({o,c,s,slot});
+// Named wheel layouts derived from actual GLB node trees. No automatic reparenting
+// of unverified cars. Names are normalized because GLTFLoader sanitizes punctuation.
+export const WHEEL_LAYOUTS={
+ s13:['FL_15','FR_29','RL_22','RR_36'].map(parent=>({parent,primary:/^tyre/i,spin:/^(rim|tyre|disc)/i,steer:/^cal/i})),
+ ek9:['FLWHEEL_2','FRWHEEL_5','RLWHEEL_4','RRWHEEL_6'].map(name=>({primary:name,spin:[name]})),
+ clio19:['Cylinder','Cylinder.002','Cylinder.001','Cylinder.003'].map(name=>({primary:name,spin:[name]})),
+ evo9:['fl','fr','bl','br'].map(s=>({primary:'x0_tyre_'+s,spin:['x0_tyre_'+s,'x0_wheel_'+s,'x0_disc_'+s],steer:['x0_hub_caliper_'+s]}))
+};
+const canonical=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function findNamed(root,name){const hits=[];root.traverse(o=>{if(canonical(o.name)===canonical(name))hits.push(o)});return hits.length===1?hits[0]:null}
+function matchChildren(parent,pattern){return parent.children.filter(o=>pattern.test(o.name||''))}
+function orthogonal(o){
+ const e=o.matrixWorld.elements,axes=[new T.Vector3(e[0],e[1],e[2]),new T.Vector3(e[4],e[5],e[6]),new T.Vector3(e[8],e[9],e[10])];
+ if(axes.some(v=>v.length()<1e-8))return false;axes.forEach(v=>v.normalize());
+ return Math.abs(axes[0].dot(axes[1]))<.001&&Math.abs(axes[0].dot(axes[2]))<.001&&Math.abs(axes[1].dot(axes[2]))<.001;
+}
+// Infer a pre-turned wheel's horizontal axle from tire vertex covariance.
+// The narrow horizontal principal axis is the axle, not the rolling direction.
+function axleYaw(o){
+ let n=0,sx=0,sz=0,sxx=0,szz=0,sxz=0;const v=new T.Vector3();
+ o.traverse(mesh=>{const p=mesh.geometry?.attributes?.position;if(!mesh.isMesh||!p)return;
+  const stride=Math.max(1,Math.floor(p.count/2500));for(let i=0;i<p.count;i+=stride){v.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld);n++;sx+=v.x;sz+=v.z;sxx+=v.x*v.x;szz+=v.z*v.z;sxz+=v.x*v.z}
  });
- const top=candidates.filter(a=>!candidates.some(b=>{if(a===b||a.slot!==b.slot)return false;for(let p=a.o.parent;p;p=p.parent)if(p===b.o)return true;return false}));
- const groups=['FP','FN','RP','RN'].map(slot=>top.filter(c=>c.slot===slot));
- if(groups.some(g=>g.length!==1))return [];
- const all=groups.map(g=>g[0]);
- // Require mirrored pairs, matching diameters and independent axle positions.
- for(const [a,b] of [[all[0],all[1]],[all[2],all[3]]]){
-  if(Math.abs(a.c.z-b.c.z)>.16||Math.abs(a.c.y-b.c.y)>.12||Math.abs(a.c.x+b.c.x)>.22||Math.abs(a.s.y-b.s.y)>.15)return [];
+ if(n<12)return 0;const a=sxx/n-(sx/n)**2,b=sxz/n-sx*sz/n**2,d=szz/n-(sz/n)**2;
+ if(![a,b,d].every(Number.isFinite))return 0;
+ const major=.5*Math.atan2(2*b,a-d);let x=-Math.sin(major),z=Math.cos(major);if(x<0){x=-x;z=-z}
+ const yaw=Math.atan2(-z,x);return Math.abs(yaw)<.75?yaw:0;
+}
+export function identifyWheels(root,length,width,id){
+ const layout=WHEEL_LAYOUTS[id];if(!layout)return [];
+ root.updateMatrixWorld(true);
+ let hasSkin=false;root.traverse(o=>{if(o.isSkinnedMesh||o.isBone)hasSkin=true});if(hasSkin)return [];
+ const plan=[];
+ for(const spec of layout){
+  let primary,spin,steer;
+  if(spec.parent){const parent=findNamed(root,spec.parent);if(!parent)return [];const p=matchChildren(parent,spec.primary);if(p.length!==1)return [];primary=p[0];spin=matchChildren(parent,spec.spin);steer=matchChildren(parent,spec.steer)}
+  else{primary=findNamed(root,spec.primary);spin=spec.spin.map(n=>findNamed(root,n));steer=(spec.steer||[]).map(n=>findNamed(root,n))}
+  if(!primary||!spin.length||[...spin,...steer].some(o=>!o||!orthogonal(o)))return [];
+  const b=new T.Box3().setFromObject(primary,true),s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3());
+  const slot=classifyWheel({x:c.x,y:c.y,z:c.z,dx:s.x,dy:s.y,dz:s.z},length,width);
+  if(!slot)return [];
+  // Validate all selected geometry remains local to this wheel.
+  for(const o of [...spin,...steer]){const ob=new T.Box3().setFromObject(o,true),oc=ob.getCenter(new T.Vector3()),os=ob.getSize(new T.Vector3());if(![oc.x,oc.y,oc.z,os.x,os.y,os.z].every(Number.isFinite)||oc.distanceTo(c)>.45||Math.max(os.x,os.y,os.z)>1.15)return []}
+  plan.push({spin,steer,c,s,slot,yaw:axleYaw(primary)});
  }
+ if(new Set(plan.map(p=>p.slot)).size!==4)return [];
+ const unique=new Set(plan.flatMap(p=>[...p.spin,...p.steer]));if(unique.size!==plan.reduce((n,p)=>n+p.spin.length+p.steer.length,0))return [];
+ const all=['FP','FN','RP','RN'].map(slot=>plan.find(p=>p.slot===slot));
+ for(const [a,b] of [[all[0],all[1]],[all[2],all[3]]])if(Math.abs(a.c.z-b.c.z)>.16||Math.abs(a.c.y-b.c.y)>.12||Math.abs(a.c.x+b.c.x)>.22||Math.abs(a.s.y-b.s.y)>.15)return [];
  if(all[0].c.z-all[2].c.z<length*.40)return [];
- return all.map(({o,c,s,slot})=>{
-  const pivot=new T.Group(),spin=new T.Group();pivot.position.copy(c);root.add(pivot);pivot.add(spin);root.updateMatrixWorld(true);
-  spin.attach(o);
-  return {pivot,spin,front:slot[0]==='F',radius:Math.max(.13,(s.y+s.z)/4)};
+ // Create all pivots only after every wheel and transform has passed validation.
+ return all.map(({spin:parts,steer,c,s,slot,yaw})=>{
+  const pivot=new T.Group(),axis=new T.Group(),spin=new T.Group();pivot.position.copy(c);axis.rotation.y=yaw;root.add(pivot);pivot.add(axis);axis.add(spin);root.updateMatrixWorld(true);
+  for(const o of parts)spin.attach(o);for(const o of steer)pivot.attach(o);
+  return {pivot,spin,front:slot[0]==='F',radius:Math.max(.13,s.y/2)};
  });
 }
