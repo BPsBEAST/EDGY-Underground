@@ -120,3 +120,9 @@ This repository contains an independent game prototype; no commercial racing-gam
 - Optional neutral showroom lighting for inspecting models, separate from the driving scene.
 - Vehicle downloads use an abort timer of 45 seconds; failed models can be retried. Actual model rendering and wheel rig validation still require a browser and access to source assets. No parked vehicles re-enabled.
 - Test: `node tests/career.test.mjs`.
+
+## v0.5.4 — Driving Experience
+- Drivetrain-specific arcade tuning (FWD/AWD/RWD), progressive braking and deliberate reverse engagement, gradual nitro overspeed decay, and less twitchy steering.
+- Automatic gears with speed-based shift hysteresis, smoothed RPM and engine audio linked to the same RPM signal.
+- Clear skid marks and reset simulation accumulator on a new run. Career/test mode isolation retained.
+- Run `node tests/driving.test.mjs` for deterministic longitudinal and transmission checks; browser handling still needs playtesting.
