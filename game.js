@@ -108,7 +108,7 @@ function createVehicleRig(color){
  scene.add(g);return {g,body,flames,wheels:[],dimensions:{length:4.5,width:1.8},chassis:{pitch:0,pitchV:0,roll:0,rollV:0,heave:0,heaveV:0},tail:{emissiveIntensity:0},underglow,beams,head,tailGlow,fitEffects};
 }
 const player=createVehicleRig(0x29bddd);
-const driveOrbit={yaw:0,pitch:0,zoom:1,drag:null};
+const driveOrbit={yaw:0,pitch:0,zoom:1,drag:null,pointers:new Map(),pinch:0};
 let reverseHold=0,gear=1,engineRPM=900,throttleNow=false;let steering=0,boosting=false,nitroLocked=false,driftChain=0,driftTotal=0,impact=0,lastSkid=null;let pos=new T.Vector2(0,120),vel=new T.Vector2(),heading=Math.PI/2,nitro=100,view=0,mode='menu',running=false,race=null,clock=0,keys=new Set(),soundOn=false,audio=null,best=null;
 try{best=Number(localStorage.getItem('edgy-midnight-best'))||null}catch{}
 let garageOpen=false,performanceStats,startPending=false,startGeneration=0,testingMode=false,testBest=null;
@@ -282,16 +282,39 @@ function hud(){const speed=vel.length()*3.6;
  const nav=$('nav');if(nav){if(race&&!race.finished){const d=route[race.idx].clone().sub(pos);const a=angle(heading,Math.atan2(d.x,d.y));nav.hidden=false;nav.querySelector('i').style.transform='rotate('+(-a)+'rad)';nav.querySelector('span').textContent=Math.round(d.length())+' M'}else nav.hidden=true}
  $('hud').classList.toggle('boosting',boosting);$('hud').classList.toggle('impact',impact>.22);
 $('speed').textContent=String(Math.round(speed)).padStart(3,'0');$('gear').textContent=gear<0?'R':speed<1&&!throttleNow?'N':gear;$('nitro').style.width=nitro+'%';$('nitrotext').textContent=Math.round(nitro)+'%';$('rpm').style.width=clamp(engineRPM/7800*100,0,100)+'%';$('rpmvalue').textContent=Math.round(engineRPM/100)*100;drawMap()}
-function resetDriveOrbit(){driveOrbit.yaw=0;driveOrbit.pitch=0;driveOrbit.zoom=1;driveOrbit.drag=null}
+function clearDrivePointers(){driveOrbit.drag=null;driveOrbit.pointers.clear();driveOrbit.pinch=0}
+function resetDriveOrbit(){driveOrbit.yaw=0;driveOrbit.pitch=0;driveOrbit.zoom=1;clearDrivePointers()}
 function cycleCamera(){view=(view+1)%4;resetDriveOrbit();$('camera').textContent=['CLOSE','CHASE','HIGH','HOOD'][view]}
 const canvas=renderer.domElement;
-canvas.addEventListener('pointerdown',e=>{if(!running||view===3||e.button!==0&&e.button!==2)return;e.preventDefault();driveOrbit.drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener('pointermove',e=>{const d=driveOrbit.drag;if(!running||!d||d.id!==e.pointerId)return;driveOrbit.yaw-= (e.clientX-d.x)*.009;driveOrbit.yaw=Math.atan2(Math.sin(driveOrbit.yaw),Math.cos(driveOrbit.yaw));driveOrbit.pitch=clamp(driveOrbit.pitch+(e.clientY-d.y)*.005,-.12,.75);d.x=e.clientX;d.y=e.clientY});
-for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{if(driveOrbit.drag?.id===e.pointerId)driveOrbit.drag=null});
+function drivePinchDistance(){const [a,b]=driveOrbit.pointers.values();return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0}
+canvas.addEventListener('pointerdown',e=>{
+ if(!running||view===3||(e.button!==0&&e.button!==2)||driveOrbit.pointers.size>=2)return;
+ e.preventDefault();driveOrbit.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(driveOrbit.pointers.size===2){driveOrbit.drag=null;driveOrbit.pinch=drivePinchDistance()}
+ else driveOrbit.drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+ canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove',e=>{
+ if(!running||!driveOrbit.pointers.has(e.pointerId))return;
+ driveOrbit.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(driveOrbit.pointers.size===2){
+  const distance=drivePinchDistance();if(driveOrbit.pinch>4&&distance>4)driveOrbit.zoom=clamp(driveOrbit.zoom*driveOrbit.pinch/distance,.78,1.8);
+  driveOrbit.pinch=distance;return;
+ }
+ const d=driveOrbit.drag;if(!d||d.id!==e.pointerId)return;
+ driveOrbit.yaw-=(e.clientX-d.x)*.009;
+ driveOrbit.yaw=Math.atan2(Math.sin(driveOrbit.yaw),Math.cos(driveOrbit.yaw));
+ driveOrbit.pitch=clamp(driveOrbit.pitch+(e.clientY-d.y)*.005,-.12,.75);d.x=e.clientX;d.y=e.clientY;
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{
+ if(!driveOrbit.pointers.delete(e.pointerId))return;
+ driveOrbit.pinch=0;const [remaining]=driveOrbit.pointers.entries();
+ driveOrbit.drag=remaining?{id:remaining[0],...remaining[1]}:null;
+});
 canvas.addEventListener('dblclick',()=>{if(running)resetDriveOrbit()});
 canvas.addEventListener('contextmenu',e=>{if(running)e.preventDefault()});
-canvas.addEventListener('wheel',e=>{if(!running||view===3)return;e.preventDefault();driveOrbit.zoom=clamp(driveOrbit.zoom*Math.exp(e.deltaY*.001),.78,1.8)},{passive:false});
-addEventListener('blur',()=>{driveOrbit.drag=null});
+canvas.addEventListener('wheel',e=>{if(!running||view===3)return;e.preventDefault();const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);driveOrbit.zoom=clamp(driveOrbit.zoom*Math.exp(clamp(delta,-400,400)*.001),.78,1.8)},{passive:false});
+addEventListener('blur',clearDrivePointers);
 function cam(dt){
  const p=player.g.position,preset=cameraPreset(view),f=new T.Vector3(Math.sin(heading),0,Math.cos(heading));
  if(view===3){const dest=p.clone().addScaledVector(f,-preset.distance);dest.y=p.y+preset.height;camera.position.copy(dest);camera.lookAt(p.clone().addScaledVector(f,preset.look).add(new T.Vector3(0,1.5,0)))}
@@ -305,7 +328,9 @@ function cam(dt){
   for(let t=.18;t<=1;t+=.08){const x=look.x+delta.x*t,z=look.z+delta.z*t,y=look.y+delta.y*t;
    if(y<surfaceHeight(x,z)+.4||y<surfaceHeight(x,z)+5&&collisionBodies.some(b=>Math.abs(x-b.x)<Math.max(.1,b.w-(b.margin||0))&&Math.abs(z-b.z)<Math.max(.1,b.d-(b.margin||0)))){limit=Math.max(.24,t-.08);break}}
   dest.copy(look).addScaledVector(delta,limit);dest.y=Math.max(dest.y,surfaceHeight(dest.x,dest.z)+.55);
-  camera.position.lerp(dest,1-Math.exp(-dt*(driveOrbit.drag?18:9)));camera.lookAt(look)
+  // Contract immediately on obstruction; extend smoothly when the road clears.
+  if(limit<1)camera.position.copy(dest);else camera.position.lerp(dest,1-Math.exp(-dt*(driveOrbit.pointers.size?18:9)));
+  camera.position.y=Math.max(camera.position.y,surfaceHeight(camera.position.x,camera.position.z)+.55);camera.lookAt(look)
  }
  if(impact>.05){camera.position.x+=Math.sin(clock*89)*impact*.10;camera.position.y+=Math.cos(clock*71)*impact*.065}
  camera.fov=lerp(camera.fov,preset.fov+clamp(vel.length()/70,0,1)*8+(boosting?5:0),1-Math.exp(-dt*5));camera.updateProjectionMatrix();
