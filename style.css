@@ -187,3 +187,5 @@ html.mobile .radarinfo{display:none}
 .lobbyjoinrow{display:flex;gap:8px}.lobbyjoinrow>*{flex:1}.lobbycode{display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px;padding:12px;background:#0a1422;border:1px solid #344d61;border-radius:9px}.lobbycode strong{font-size:24px;letter-spacing:3px;color:var(--cyan);grid-column:1}.lobbycode button{grid-column:2;grid-row:1/3}
 #lobbyplayers{margin:0;padding:0;list-style:none}#lobbyplayers li{padding:7px 9px;border-bottom:1px solid #304254;color:#dce7f1;font-size:12px}.lobbypanel small{color:#8fa4b8;font-size:11px}
 @media(max-height:700px){#lobby{place-items:start center}.lobbypanel{padding:14px;gap:7px}.lobbypanel h1{font-size:32px}}
+
+.lobbypanel select{width:100%;min-width:0;background:#080e19;color:#fff;border:1px solid #495d70;padding:12px;border-radius:7px;font:inherit;color-scheme:dark}#lobbycarstatus{color:var(--cyan);letter-spacing:.5px}

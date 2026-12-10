@@ -1,5 +1,5 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {setupGarage} from './garage.js?v=053';
+import {setupGarage} from './garage.js?v=072';
 import {createExternalCars,warmVehicleLoader} from './external-cars.js?v=070';
 import {CARS} from './career.js?v=053';
 import {stepLongitudinal,transmission} from './driving.js?v=070';
@@ -10,7 +10,7 @@ import {mobileDevice,renderProfile,adaptiveRatio,TouchKeys} from './mobile.mjs?v
 import {wheelSteer,wheelTravel,advanceSpin,damp} from './vehicle-motion.mjs?v=066';
 import {tireDynamics,springStep,chassisTargets,wheelSuspension,footprint,footprintBlocked,sweepMove,createCollisionIndex} from './chassis-physics.mjs?v=070';
 import {cameraPreset,orbitOffset} from './gt3-motion.mjs?v=068';
-import {createLobby} from './lobby.mjs?v=071';
+import {createLobby,onlineVehicle} from './lobby.mjs?v=072';
 import {radarScale,radarView,radarProject,radarEdge} from './radar.mjs?v=069';
 warmVehicleLoader(); // Begin network/module work before synchronous city construction.
 const isMobile=mobileDevice({coarse:matchMedia('(pointer:coarse)').matches,touch:navigator.maxTouchPoints,width:screen.width,height:screen.height});
@@ -134,19 +134,20 @@ async function start(isRace,online=false){
  if(online&&!lobby.view().connected)return;
  if(onlineRun&&isRace)return;
  if(startPending)return;
- if(!garage.state.active){garage.open('Buy your first car to start driving.');return}
+ if(!online&&!garage.state.active){garage.open('Buy your first car to start driving.');return}
+ const selected=online?onlineVehicle(CARS,garage.state,onlineCarId):null;if(online)onlineCarId=selected.id;
  const token=++startGeneration;startPending=true;running=false;garageOpen=false;camera.clearViewOffset();$('garage').hidden=true;$('hud').hidden=true;$('menu').hidden=false;
  const status=$('startstatus');status.hidden=false;status.textContent=isRace?'PREPARING RACE VEHICLES…':'PREPARING YOUR VEHICLE…';
- for(const id of ['play','race','garageopen','testmode'])$(id).disabled=true;
+ for(const id of ['play','race','garageopen','testmode','lobbyopen'])$(id).disabled=true;
  bots.forEach(b=>b.g.visible=false);
  try{
-  const tasks=[garage.applyActive()];
+  const tasks=[online?garage.applyVehicle(selected.id):garage.applyActive()];
   if(isRace)for(let i=0;i<bots.length;i++){const b=bots[i],c=CARS.find(c=>c.id===botIds[i]);tasks.push(botImports[i].select(b,c,[0xef497b,0xf6a744,0xa989ff][i]).then(ok=>{b.g.visible=false;return ok}))}
   const results=await Promise.all(tasks);if(token!==startGeneration)return;
   if(!results.every(Boolean)){status.textContent='MODEL COULD NOT LOAD. TRY AGAIN.';return}
-  status.hidden=true;if(online&&!lobby.view().connected)return;onlineRun=online;launch(isRace);
+  if(online&&!lobby.view().connected){status.textContent='LOBBY DISCONNECTED. REJOIN TO DRIVE.';return}status.hidden=true;onlineRun=online;launch(isRace);
  }catch(e){if(token===startGeneration)status.textContent='MODEL COULD NOT LOAD. TRY AGAIN.';console.warn(e)}
- finally{if(token===startGeneration){startPending=false;for(const id of ['play','race','garageopen','testmode'])$(id).disabled=false}}
+ finally{if(token===startGeneration){startPending=false;for(const id of ['play','race','garageopen','testmode','lobbyopen'])$(id).disabled=false}}
 }
 function launch(isRace){reset();discoveryMessage='';discoveryUntil=0;lastDistrict='';acc=0;player.beams.visible=headlights;mode=isRace?'race':'free';running=true;race=isRace?{idx:1,elapsed:0,count:3,finished:false,place:1}:null;for(let i=0;i<bots.length;i++){const b=bots[i];b.p.set(-8-i*7,120+(i%2?4:-4));b.idx=1;b.h=Math.PI/2;b.finish=null;b.speed=0;resetChassis(b);b.g.visible=isRace;b.beams.visible=isRace;fitCarGround(b,b.p,b.h)}
  updateCheckpoint();$('menu').hidden=true;$('hud').hidden=false;$('mode').textContent=isRace?'MIDNIGHT CIRCUIT':onlineRun?'ONLINE FREE ROAM':'FREE ROAM';$('touchrace').hidden=onlineRun;$('objective').textContent=isRace?'Checkpoint 1 / 8':'Own the night.';$('raceinfo').textContent=isRace?'Get ready.':'Explore the city or press R to race.';$('countdown').textContent=isRace?'3':'';camera.position.set(-6,2.1,120);$('camera').textContent=['CLOSE','CHASE','HIGH','HOOD'][view];keys.clear()}
@@ -424,12 +425,16 @@ const garage=setupGarage({
  exit(){garageOpen=false;camera.clearViewOffset();syncStudio()},
  onModeChange(value){testingMode=value;race=null;checkpoint.visible=false;showBest();$('testhud').hidden=!value;vel.set(0,0)}
 });
-const carIds=new Set(CARS.map(c=>c.id));
-function onlineState(){const c=CARS.find(c=>c.id===garage.state.active)||CARS[0];return {car:c.id,color:garage.state.owned[c.id]?.color??c.color,x:pos.x,z:pos.y,h:angle(0,heading),driving:running&&onlineRun}}
+const carIds=new Set(CARS.map(c=>c.id));let onlineCarId=null;
+const onlineSelect=$('lobbycar');for(const c of CARS){const opt=document.createElement('option');opt.value=c.id;opt.textContent=c.name;onlineSelect.append(opt)}
+onlineSelect.onchange=()=>{onlineCarId=onlineVehicle(CARS,garage.state,onlineSelect.value).id;renderLobby(lobby.view())};
+function onlineState(){const c=onlineVehicle(CARS,garage.state,onlineCarId);return {car:c.id,color:garage.state.owned[c.id]?.color??c.color,x:pos.x,z:pos.y,h:angle(0,heading),driving:running&&onlineRun}}
 function renderLobby(v){
  $('lobbystatus').textContent=v.status;$('lobbycodeout').textContent=v.code||'—';$('lobbyplayers').replaceChildren();
  for(const p of v.players){const li=document.createElement('li');li.textContent=p.name+(p.id===v.localId?' · YOU':'')+(p.state?.driving?' · DRIVING':'');$('lobbyplayers').append(li)}
- $('lobbycreate').disabled=!!v.role;$('lobbyjoin').disabled=!!v.role;$('lobbycopy').disabled=!v.connected;$('lobbyleave').disabled=!v.role;$('lobbydrive').disabled=!v.connected||!garage.state.active;
+ $('lobbycreate').disabled=!!v.role;$('lobbyjoin').disabled=!!v.role;$('lobbycopy').disabled=!v.connected;$('lobbyleave').disabled=!v.role;$('lobbydrive').disabled=!v.connected||startPending;
+ const selected=onlineVehicle(CARS,garage.state,onlineCarId);onlineSelect.value=selected.id;$('lobbycarstatus').textContent=garage.state.owned[selected.id]?'YOUR CAR · OWNED':'FREE LOAN CAR · ONLINE ONLY';
+ $('lobbydrive').textContent=v.connected?'ENTER ONLINE FREE ROAM':'CONNECT TO LOBBY FIRST';
  if(onlineRun&&!v.connected){onlineRun=false;clearRemoteCars();menu()}
 }
 const lobby=createLobby({cars:carIds,getState:onlineState,onChange:renderLobby});
@@ -440,7 +445,7 @@ $('lobbycreate').onclick=()=>lobby.host($('lobbynick').value);
 $('lobbyjoin').onclick=()=>lobby.join($('lobbynick').value,$('lobbyinput').value);
 $('lobbyleave').onclick=()=>lobby.leave();
 $('lobbycopy').onclick=async()=>{try{await navigator.clipboard.writeText(lobby.view().code);$('lobbystatus').textContent='Code copied'}catch{$('lobbystatus').textContent='Select and copy the code above'}};
-$('lobbydrive').onclick=()=>{closeLobbyPanel();start(false,true)};
+$('lobbydrive').onclick=()=>{if(!lobby.view().connected||startPending)return;closeLobbyPanel();start(false,true)};
 function dropRemote(id){const remote=remoteCars.get(id);if(!remote)return;remote.loader.clear();scene.remove(remote.rig.g);remoteCars.delete(id)}
 function clearRemoteCars(){for(const id of remoteCars.keys())dropRemote(id)}
 function updateOnline(dt){

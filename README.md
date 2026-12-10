@@ -221,3 +221,6 @@ Static city transforms are frozen after construction; dynamic vehicle, checkpoin
 - Host relays validated car/position/heading/color state at 10 Hz. Remote vehicles interpolate and load original models only within 130 game units (unload at 170); map markers remain visible at distance. No remote collisions, shared racing, host migration, or shared career rewards.
 - Select your car before entering; host may leave the map for garage and return without closing the room. Leaving the room or closing host tab ends the session. Local free roam and races remain independent.
 - Protocol and simulated transport tests do not certify real cross-device WebRTC.
+
+## v0.7.2 — Lobby entry fix
+A connected host or guest can enter online free roam with no owned car. Choose any original car in the lobby; unowned models are free loaners for online sessions only. Owned upgrades and paint are reused; the career inventory is unchanged. The online state advertises the chosen loaner, not the career active car. Solo purchase requirements remain unchanged.

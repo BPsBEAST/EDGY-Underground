@@ -13,7 +13,8 @@ export function setupGarage({apply,enter,exit,onModeChange=()=>{}}){
   document.body.classList.toggle('testing',session.testing);
  }
  function persist(){const ok=session.persist();sync();return ok}
- function applyActive(){const c=car(state.active);return apply(c,state.owned[c.id],stats(c,state.owned[c.id]))}
+ function applyVehicle(id){const c=car(id);return apply(c,state.owned[c.id],stats(c,state.owned[c.id]))}
+ function applyActive(){return applyVehicle(state.active)}
  function render(message=''){
   const c=car(preview),o=state.owned[c.id],p=stats(c,o);
   apply(c,o,p);sync();
@@ -57,5 +58,5 @@ export function setupGarage({apply,enter,exit,onModeChange=()=>{}}){
  function payout(place){const r=reward(state,place);return {...r,saved:persist(),message:session.testing?'TEST RESULT · CAREER UNCHANGED':'+'+money(r.cash)+' · +'+r.rep+' REP'}}
  function toggleTesting(){state=session.setTesting(!session.testing);preview=state.active||CARS[0].id;ownedOnly=false;sync();onModeChange(session.testing);if(!$('garage').hidden)render(session.testing?'All cars and upgrades are free in this session.':'Career restored.');else applyActive()}
  $('testmode').onclick=toggleTesting;$('garagetest').onclick=toggleTesting;
- sync();applyActive();return {get state(){return session.state},get testing(){return session.testing},open,close,applyActive,payout};
+ sync();applyActive();return {get state(){return session.state},get testing(){return session.testing},open,close,applyActive,applyVehicle,payout};
 }

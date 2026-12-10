@@ -4,6 +4,8 @@ const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',prefix='edgy-underground-v1-';
 export function makeCode(random=crypto){return Array.from(random.getRandomValues(new Uint8Array(8)),n=>alphabet[n&31]).join('')}
 export function normalizeCode(s){return String(s??'').toUpperCase().replace(/[-\s]/g,'')}
 export function validCode(s){return /^[A-HJ-NP-Z2-9]{8}$/.test(s)}
+// Online loan cars never modify the career inventory.
+export function onlineVehicle(cars,career,requested){return cars.find(c=>c.id===requested)||cars.find(c=>c.id===career?.active)||cars[0]}
 export function cleanName(s){return String(s??'').replace(/[\x00-\x1f\x7f]/g,'').trim().slice(0,20)||'Driver'}
 const finite=(n,min,max)=>typeof n==='number'&&Number.isFinite(n)&&n>=min&&n<=max;
 export function cleanState(s,cars){
