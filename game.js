@@ -4,12 +4,13 @@ import {createExternalCars} from './external-cars.js?v=068';
 import {CARS} from './career.js?v=053';
 import {drivetrain,stepLongitudinal,transmission} from './driving.js?v=054';
 import {DISTRICTS,districtAt,discoverAt,blockHeight,WORLD,RIVER,ROAD_X,ROAD_Z,BRIDGES,CITIES,cityAt,bridgeAt,worldBlocked} from './city-layout.mjs?v=061';
-import {STREETS,ROUNDABOUT,LANDMARKS,MEET,FUEL,MARKET,discoverStreet,surfaceHeight,gradeAt,regionalRoad,roadClearance,nearestRoad,segmentDistance} from './portugal-layout.mjs?v=064';
+import {STREETS,ROUNDABOUT,LANDMARKS,MEET,FUEL,MARKET,PLOTS,discoverStreet,surfaceHeight,gradeAt,regionalRoad,roadClearance,nearestRoad,segmentDistance} from './portugal-layout.mjs?v=064';
 import {buildPortugal} from './portugal-art.js?v=064';
 import {mobileDevice,renderProfile,adaptiveRatio,TouchKeys} from './mobile.mjs?v=065';
 import {wheelSteer,wheelTravel,advanceSpin,damp} from './vehicle-motion.mjs?v=066';
 import {tireDynamics,springStep,chassisTargets,wheelSuspension,footprint,footprintBlocked,sweepMove} from './chassis-physics.mjs?v=067';
 import {cameraPreset,orbitOffset} from './gt3-motion.mjs?v=068';
+import {radarScale,radarView,radarProject,radarEdge} from './radar.mjs?v=069';
 const isMobile=mobileDevice({coarse:matchMedia('(pointer:coarse)').matches,touch:navigator.maxTouchPoints,width:screen.width,height:screen.height});
 document.documentElement.classList.toggle('mobile',isMobile);
 let quality='auto';try{quality=localStorage.getItem('edgy-quality')||'auto'}catch{}
@@ -145,7 +146,7 @@ function menu(){if(startPending)return;if(garageOpen){garage.close();return}runn
 $('play').onclick=()=>start(false);$('race').onclick=()=>start(true);$('pause').onclick=menu;$('camera').onclick=cycleCamera;
 let headlights=true;function toggleLights(){headlights=!headlights;player.beams.visible=running&&headlights;$('lights').setAttribute('aria-pressed',String(headlights));$('lights').textContent=headlights?'LIGHTS ON':'LIGHTS OFF'}
 $('lights').onclick=toggleLights;
-function onKey(e,down){const k=e.code;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Backspace'].includes(k))e.preventDefault();if(down){keys.add(k);if(e.repeat)return;if(k==='Escape'){menu();return}if(k==='KeyR'&&running)start(true);if(k==='KeyC')cycleCamera();if(k==='KeyV'&&running)resetDriveOrbit();if(k==='KeyL'&&running)toggleLights();if(k==='Backspace'&&running){if(mode==='race')start(true);else reset()}}else keys.delete(k)}
+function onKey(e,down){const k=e.code;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Backspace'].includes(k))e.preventDefault();if(down){keys.add(k);if(e.repeat)return;if(k==='Escape'){menu();return}if(k==='KeyM'&&running){toggleRadar();return}if(k==='KeyR'&&running)start(true);if(k==='KeyC')cycleCamera();if(k==='KeyV'&&running)resetDriveOrbit();if(k==='KeyL'&&running)toggleLights();if(k==='Backspace'&&running){if(mode==='race')start(true);else reset()}}else keys.delete(k)}
 addEventListener('keydown',e=>onKey(e,true));addEventListener('keyup',e=>onKey(e,false));addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)menu()});
 const touchButtons=[...document.querySelectorAll('[data-key]')];function syncTouch(){for(const b of touchButtons)b.classList.toggle('pressed',touchKeys.has(b.dataset.key))}
 function clearTouch(){touchKeys.clear();syncTouch()}
@@ -247,31 +248,56 @@ function advanceRace(dt){
  const progress=(idx,p)=>idx-1+(1-clamp(p.distanceTo(route[idx]||route.at(-1))/120,0,1));const mine=progress(race.idx,pos);race.place=1+bots.filter(b=>b.finish!==null||progress(b.idx,b.p)>mine).length;
  $('objective').textContent='Checkpoint '+race.idx+' / 8';$('raceinfo').textContent='P'+race.place+' / 4 · '+format(race.elapsed);
 }
-const ctx=$('map').getContext('2d');
+const radarCanvas=$('map'),ctx=radarCanvas.getContext('2d');
+const radarState={overview:false,scale:radarScale(0),last:0};
+// Cache the static street geometry once. The live radar only composites it.
+const mapTexture=document.createElement('canvas'),mapResolution=3;
+mapTexture.width=(WORLD.maxX-WORLD.minX)*mapResolution;mapTexture.height=(WORLD.maxZ-WORLD.minZ)*mapResolution;
+const mapInk=mapTexture.getContext('2d');
+mapInk.scale(mapResolution,mapResolution);mapInk.translate(-WORLD.minX,-WORLD.minZ);
+mapInk.fillStyle='#19282b';mapInk.fillRect(WORLD.minX,WORLD.minZ,WORLD.maxX-WORLD.minX,WORLD.maxZ-WORLD.minZ);
+mapInk.fillStyle='#173e54';mapInk.fillRect(RIVER.west,WORLD.minZ,RIVER.east-RIVER.west,WORLD.maxZ-WORLD.minZ);
+mapInk.strokeStyle='#417487';mapInk.lineWidth=1.1;for(const x of [RIVER.west,RIVER.east]){mapInk.beginPath();mapInk.moveTo(x,WORLD.minZ);mapInk.lineTo(x,WORLD.maxZ);mapInk.stroke()}
+for(const p of PLOTS){mapInk.fillStyle=p.kind==='meet'||p.kind==='fuel'||p.kind==='market'?'#46534f':'#303e40';mapInk.fillRect(p.x-p.w/2,p.z-p.d/2,p.w,p.d)}
+mapInk.lineCap='round';mapInk.lineJoin='round';
+for(const outline of [true,false]){
+ for(const s of STREETS){mapInk.strokeStyle=outline?'#0c161b':regionalRoad(s.id)?'#9daeb4':'#687b80';mapInk.lineWidth=s.half*2+(outline?2:0);mapInk.beginPath();s.points.forEach(([x,z],i)=>i?mapInk.lineTo(x,z):mapInk.moveTo(x,z));mapInk.stroke()}
+}
+mapInk.strokeStyle='#819399';mapInk.lineWidth=ROUNDABOUT.radius-ROUNDABOUT.island;mapInk.beginPath();mapInk.arc(ROUNDABOUT.x,ROUNDABOUT.z,(ROUNDABOUT.radius+ROUNDABOUT.island)/2,0,TAU);mapInk.stroke();
+for(const b of BRIDGES){mapInk.strokeStyle='#aabec3';mapInk.lineWidth=18;mapInk.beginPath();mapInk.moveTo(RIVER.west,b.z);mapInk.lineTo(RIVER.east,b.z);mapInk.stroke()}
+function toggleRadar(){if(!running)return;radarState.overview=!radarState.overview;radarCanvas.closest('.map').classList.toggle('overview',radarState.overview);$('maptoggle').textContent=radarState.overview?'RADAR':'MAP';$('maptoggle').setAttribute('aria-pressed',String(radarState.overview));drawMap()}
+$('maptoggle').onclick=toggleRadar;
 function drawMap(){
- const scale=.48,project=(x,z)=>[7+(x-WORLD.minX)*scale,8+(z-WORLD.minZ)*scale];
- ctx.clearRect(0,0,360,190);ctx.fillStyle='#111526';ctx.fillRect(0,0,360,190);
- for(const d of DISTRICTS){const [x,y]=project(d.x,d.z);ctx.globalAlpha=.14;ctx.fillStyle=d.color;ctx.fillRect(x-25,y-25,50,50)}
- ctx.globalAlpha=1;
- const [rx,ry]=project(RIVER.west,WORLD.minZ);ctx.fillStyle='#184b70';ctx.fillRect(rx,ry,40*scale,360*scale);
- ctx.strokeStyle='#49516a';ctx.lineWidth=7;
- for(const s of STREETS){ctx.strokeStyle=regionalRoad(s.id)?'#758b9d':'#49516a';ctx.lineWidth=Math.max(2,s.half*scale*1.55);ctx.beginPath();s.points.forEach((p,i)=>{const [x,y]=project(...p);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke()}
- const [cx,cy]=project(ROUNDABOUT.x,ROUNDABOUT.z);ctx.beginPath();ctx.arc(cx,cy,ROUNDABOUT.radius*scale*.72,0,TAU);ctx.lineWidth=4;ctx.stroke();
- for(const b of BRIDGES){const [x,y]=project(RIVER.west,b.z);ctx.strokeStyle='#a1ccde';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x-1,y);ctx.lineTo(x+40*scale+1,y);ctx.stroke()}
- for(const [point,label,color] of [[MEET,'P','#72def4'],[FUEL,'G','#7de6a8'],[MARKET,'M','#ffb86b']])if(point){const [mx,my]=project(point.x,point.z);ctx.fillStyle=color;ctx.fillRect(mx-3.5,my-3.5,7,7);ctx.font='bold 6px sans-serif';ctx.fillStyle='#101620';ctx.textAlign='center';ctx.fillText(label,mx,my+2)}
- ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillStyle='#f0badc';ctx.fillText('SANTA MARTA',93,19);ctx.fillStyle='#a8e7ff';ctx.fillText('PENAFIEL',267,19);
- ctx.save();const [tx,ty]=project(200,54);ctx.translate(tx,ty);ctx.rotate(-Math.PI/2);ctx.font='bold 9px sans-serif';ctx.fillStyle='#9ddcff';ctx.fillText('RIO CAVALUM',0,3);ctx.restore();
- if(mode==='free')for(const l of LANDMARKS){const d=DISTRICTS.find(d=>d.id===l.id),[x,y]=project(l.x,l.z);ctx.strokeStyle=d.color;ctx.fillStyle=cityVisited.has(d.id)?d.color:'#111526';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y-4);ctx.lineTo(x+4,y);ctx.lineTo(x,y+4);ctx.lineTo(x-4,y);ctx.closePath();ctx.fill();ctx.stroke()}
+ const w=radarCanvas.width,h=radarCanvas.height,now=performance.now(),dt=Math.min(.25,Math.max(0,(now-radarState.last)/1000));radarState.last=now;
+ radarState.scale=lerp(radarState.scale,radarScale(vel.length()),1-Math.exp(-dt*3));
+ const v=radarView({x:pos.x,z:pos.y,heading,scale:radarState.scale,width:w,height:h,world:WORLD,overview:radarState.overview});
+ const project=(x,z)=>radarProject(v,x,z);
+ ctx.clearRect(0,0,w,h);ctx.fillStyle='#0c161b';ctx.fillRect(0,0,w,h);
+ ctx.save();ctx.translate(v.cx,v.cy);ctx.rotate(v.angle);ctx.scale(v.scale,v.scale);ctx.translate(-v.x,-v.z);
+ ctx.drawImage(mapTexture,WORLD.minX,WORLD.minZ,WORLD.maxX-WORLD.minX,WORLD.maxZ-WORLD.minZ);
+ if(race&&!race.finished){ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#40e6ff';ctx.lineWidth=3.5/v.scale;ctx.beginPath();route.slice(Math.max(0,race.idx-1)).forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()}
+ ctx.restore();
+ function visible(x,y,pad=10){return x>=pad&&x<=w-pad&&y>=pad&&y<=h-pad}
+ function marker(x,z,label,color){const [px,py]=project(x,z);if(!visible(px,py))return;ctx.fillStyle='#10212a';ctx.strokeStyle=color;ctx.lineWidth=1.8;ctx.beginPath();ctx.roundRect(px-8,py-8,16,16,4);ctx.fill();ctx.stroke();ctx.fillStyle=color;ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,px,py+.5)}
+ for(const [p,label,color] of [[MEET,'P','#72def4'],[FUEL,'G','#7de6a8'],[MARKET,'M','#ffb86b']])if(p)marker(p.x,p.z,label,color);
+ if(mode==='free')for(const l of LANDMARKS){const d=DISTRICTS.find(d=>d.id===l.id);const [x,y]=project(l.x,l.z);if(!d||!visible(x,y))continue;ctx.strokeStyle=d.color;ctx.fillStyle=cityVisited.has(d.id)?d.color:'#142126';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(x,y-5);ctx.lineTo(x+5,y);ctx.lineTo(x,y+5);ctx.lineTo(x-5,y);ctx.closePath();ctx.fill();ctx.stroke()}
+ if(radarState.overview){ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';for(const c of CITIES){const [x,y]=project(c.x,-164);ctx.fillStyle='#e2edf0';ctx.fillText(c.name.replace(' City','').toUpperCase(),x,y)}}
  if(race&&!race.finished){
-  ctx.strokeStyle='#22d3ee';ctx.lineWidth=1.4;ctx.beginPath();route.forEach((v,i)=>{const [x,y]=project(v.x,v.y);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
-  const [x,y]=project(route[race.idx].x,route[race.idx].y);ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(x,y,5,0,TAU);ctx.stroke();
-  for(const b of bots){const [x,y]=project(b.p.x,b.p.y);ctx.fillStyle='#f960ac';ctx.fillRect(x-2,y-2,4,4)}
+  const next=route[race.idx],p=radarEdge(...project(next.x,next.y),w,h,17);ctx.strokeStyle='#40e6ff';ctx.fillStyle='#40e6ff';ctx.lineWidth=2;
+  if(p.offscreen){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);ctx.beginPath();ctx.moveTo(7,0);ctx.lineTo(-5,-5);ctx.lineTo(-5,5);ctx.closePath();ctx.fill();ctx.restore()}
+  else{ctx.beginPath();ctx.arc(p.x,p.y,8,0,TAU);ctx.stroke()}
+  for(const b of bots){const [x,y]=project(b.p.x,b.p.y);if(visible(x,y)){ctx.fillStyle='#ff70b8';ctx.beginPath();ctx.arc(x,y,3.8,0,TAU);ctx.fill()}}
  }
- const [x,y]=project(pos.x,pos.y);ctx.save();ctx.translate(x,y);ctx.rotate(-heading);ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(0,7);ctx.lineTo(-4,-4);ctx.lineTo(0,-2);ctx.lineTo(4,-4);ctx.closePath();ctx.fill();ctx.restore()
+ // Keep the compass on the radar edge and the vehicle marker crisp at all zoom levels.
+ const north=radarEdge(v.cx+Math.sin(v.angle)*10000,v.cy-Math.cos(v.angle)*10000,w,h,13);
+ ctx.fillStyle='#d5e8ed';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('N',north.x,north.y);
+ const [x,y]=project(pos.x,pos.y);ctx.save();ctx.translate(x,y);ctx.rotate(radarState.overview?Math.PI-heading:0);ctx.shadowColor='#000';ctx.shadowBlur=5;ctx.fillStyle='#fff';ctx.strokeStyle='#101e25';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(7,7);ctx.lineTo(0,4);ctx.lineTo(-7,7);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+ $('mapscale').textContent=radarState.overview?'REGION':Math.round(50/v.scale/5)*5+' M / 50 PX';
+ if(testingMode){radarCanvas.dataset.playerX=x.toFixed(2);radarCanvas.dataset.playerY=y.toFixed(2);radarCanvas.dataset.scale=v.scale.toFixed(4);radarCanvas.dataset.worldX=pos.x.toFixed(2);radarCanvas.dataset.worldZ=pos.y.toFixed(2)}
 }
 function hud(){const speed=vel.length()*3.6;
  const district=districtAt(pos.x,pos.y),city=cityAt(pos.x),bridge=bridgeAt(pos.x,pos.y),location=bridge?bridge.name:city?.name||RIVER.name;
- if(location!==lastDistrict){lastDistrict=location;$('districtname').textContent=location.toUpperCase()}
+ const mapLocation=bridge?bridge.name:district?.name||location;if(mapLocation!==lastDistrict){lastDistrict=mapLocation;$('districtname').textContent=mapLocation.toUpperCase()}
  if(mode==='free'){
   const found=discoverStreet(pos.x,pos.y,cityVisited);
   if(found){discoveryMessage='DISCOVERED · '+found.name;discoveryUntil=clock+4}

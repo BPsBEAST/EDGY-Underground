@@ -201,3 +201,9 @@ All 11 current GLB JSON node and material trees have now been inspected. The R34
 - GT3 RS specific material partition, based on the actual GLB metadata and transformed wheel coordinates: 4 tires, 4 rims and merged wheel/trim details; calipers, hub and brake paint follow steering without spinning. Original geometry, indices, materials and attributes preserved. Partition aborts if validation fails. No placeholder wheels.
 - Default close chase camera, 4 camera modes, drag the mouse or touch on the world to orbit, scroll to zoom, double click or V to recenter. Approximate building obstruction protection. Existing garage orbit unchanged.
 - Browser audit now requires GT3 RS four-wheel animation and camera orbit. Pending visual verification.
+
+## v0.6.9 — Cavalum Navigation & Camera Polish
+- Heading-up local radar follows the player; the arrow remains centered and the street map rotates around it. Smooth automatic zoom widens the view at higher speed. Cached street, river and building footprint layer, service markers, district names, north compass and off-screen race checkpoint indicator.
+- Press M or tap MAP to toggle the north-up regional overview; tap RADAR to return. Overview is a HUD overlay, not a pause menu. No route finding or GPS waypoints in this release.
+- Driving camera supports two-finger pinch zoom, normalized scroll and faster obstruction contraction. Existing garage camera and career storage remain unchanged.
+- Radar projection tests extend the regional layout checks; mobile pinch browser test added. Browser visual verification remains required.

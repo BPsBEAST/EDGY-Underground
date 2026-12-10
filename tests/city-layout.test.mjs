@@ -30,3 +30,19 @@ for(let i=1;i<oldRoute.length;i++)for(let j=0;j<=120;j++){
  const [x,z]=oldRoute[i-1].map((v,k)=>v+(oldRoute[i][k]-v)*j/120);assert.equal(worldBlocked(x,z),false);
 }
 console.log('Regional layout, eight landmarks, three bridges and original circuit checks passed.');
+
+import {radarScale,radarView,radarProject,radarEdge} from '../radar.mjs';
+for(const heading of [0,Math.PI/2,Math.PI,3*Math.PI/2]){
+ const v=radarView({x:42,z:-18,heading,scale:2,width:360,height:240,world:WORLD});
+ assert.deepEqual(radarProject(v,42,-18),[180,120]);
+ const [x,y]=radarProject(v,42+Math.sin(heading)*20,-18+Math.cos(heading)*20);
+ assert.ok(Math.abs(x-180)<1e-8&&Math.abs(y-80)<1e-8,'heading-up radar must put forward above the car');
+}
+assert.ok(radarScale(60)<radarScale(0));assert.equal(radarScale(-10),radarScale(0));
+const overview=radarView({x:0,z:0,heading:1,scale:2,width:360,height:240,world:WORLD,overview:true});
+for(const x of [WORLD.minX,WORLD.maxX])for(const z of [WORLD.minZ,WORLD.maxZ]){
+ const [px,py]=radarProject(overview,x,z);assert.ok(px>=9&&px<=351&&py>=9&&py<=231);
+}
+assert.equal(radarEdge(180,120,360,240).offscreen,false);
+const edge=radarEdge(1000,-1000,360,240);assert.equal(edge.offscreen,true);assert.ok(edge.x<=346&&edge.y>=14);
+console.log('Radar centering, heading, speed zoom, overview and edge indicators passed.');
