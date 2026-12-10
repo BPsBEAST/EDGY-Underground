@@ -39,3 +39,15 @@ export function recoverCar(a,others,blocked=()=>false){
 export function chooseSpawn(candidates,dimensions,others,blocked=()=>false){
  return candidates.find(p=>!blocked(p.x,p.z,p.h)&&clearOfCars(carBox(p.x,p.z,p.h,dimensions),others))||null;
 }
+
+// Arcade contact impulse along the oriented-box contact normal.
+// Relative velocity also pushes a stationary car hit by a moving remote car.
+export function contactImpulse(hit,vx,vz,otherVx=0,otherVz=0){
+ const {nx,nz}=hit,closing=(otherVx-vx)*nx+(otherVz-vz)*nz;
+ if(closing<.65)return null;
+ const kick=Math.min(13,Math.max(1.3,closing*.30));
+ const outward=Math.max(kick,Math.min(11,otherVx*nx+otherVz*nz+kick));
+ const normal=vx*nx+vz*nz;
+ const tx=vx-normal*nx,tz=vz-normal*nz;
+ return {vx:tx*.84+nx*outward,vz:tz*.84+nz*outward,strength:Math.min(.65,.12+closing*.014)};
+}
