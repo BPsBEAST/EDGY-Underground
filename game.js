@@ -297,7 +297,7 @@ function drawMap(){
   else{ctx.beginPath();ctx.arc(p.x,p.y,8,0,TAU);ctx.stroke()}
   for(const b of bots){const [x,y]=project(b.p.x,b.p.y);if(visible(x,y)){ctx.fillStyle='#ff70b8';ctx.beginPath();ctx.arc(x,y,3.8,0,TAU);ctx.fill()}}
  }
- if(onlineRun)for(const p of lobby.view().players){if(p.id===lobby.view().localId||!p.state?.driving)continue;const edge=radarEdge(...project(p.state.x,p.state.z),w,h,14);ctx.fillStyle='#ffcb73';ctx.beginPath();ctx.arc(edge.x,edge.y,4.5,0,TAU);ctx.fill()}
+ if(onlineRun){const network=lobby.view();for(const p of network.players){if(p.id===network.localId||!p.state?.driving)continue;const edge=radarEdge(...project(p.state.x,p.state.z),w,h,14);ctx.fillStyle='#ffcb73';ctx.beginPath();ctx.arc(edge.x,edge.y,4.5,0,TAU);ctx.fill()}}
  // Keep the compass on the radar edge and the vehicle marker crisp at all zoom levels.
  const north=radarEdge(v.cx+Math.sin(v.angle)*10000,v.cy-Math.cos(v.angle)*10000,w,h,13);
  ctx.fillStyle='#d5e8ed';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('N',north.x,north.y);
@@ -444,7 +444,7 @@ $('lobbydrive').onclick=()=>{closeLobbyPanel();start(false,true)};
 function dropRemote(id){const remote=remoteCars.get(id);if(!remote)return;remote.loader.clear();scene.remove(remote.rig.g);remoteCars.delete(id)}
 function clearRemoteCars(){for(const id of remoteCars.keys())dropRemote(id)}
 function updateOnline(dt){
- lobby.tick();const v=lobby.view();if(!onlineRun||!v.connected)return;
+ lobby.tick();if(!onlineRun)return;const v=lobby.view();if(!v.connected)return;
  const wanted=new Set();
  for(const p of v.players){
   const s=p.state;if(p.id===v.localId||!s?.driving)continue;
