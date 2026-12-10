@@ -25,12 +25,14 @@ class FakePeer extends Events{
  connect(id){const remote=registry.get(id),a=new Link(id),b=new Link(this.id);a.other=b;b.other=a;this.links.push(a);remote.links.push(b);defer(()=>{remote.emit('connection',b);a.open=b.open=true;b.emit('open');a.emit('open')});return a}
  destroy(){this.destroyed=true;registry.delete(this.id);for(const l of this.links)l.close()}
 }
+let dropHello=true,dropRoster=true;
+const originalSend=Link.prototype.send;Link.prototype.send=function(data){if(data.type==='hello'&&dropHello){dropHello=false;return}if(data.type==='roster'&&dropRoster){dropRoster=false;return}return originalSend.call(this,data)};
 let clock=1000,guestState={...state,x:17};const factory=async()=>FakePeer;
 const host=createLobby({cars,getState:()=>state,peerFactory:factory,now:()=>clock});
 const guest=createLobby({cars,getState:()=>guestState,peerFactory:factory,now:()=>clock});
 const flush=async()=>{for(let i=0;i<8;i++)await Promise.resolve()};
 await host.host('Host');await flush();assert.ok(host.view().connected);
-await guest.join('Guest',host.view().code);await flush();assert.ok(guest.view().connected);assert.equal(host.view().players.length,2);
+await guest.join('Guest',host.view().code);await flush();assert.equal(guest.view().phase,'handshake');assert.ok(!guest.view().connected);clock+=800;guest.tick();assert.ok(!guest.view().connected);clock+=800;guest.tick();assert.ok(guest.view().connected);assert.equal(host.view().players.length,2);
 guest.tick();host.tick();assert.equal(host.view().players.find(p=>p.name==='Guest').state.x,17);
 guestState={...guestState,x:25};clock+=110;guest.tick();host.tick();assert.equal(guest.view().players.find(p=>p.name==='Guest').state.x,25);
 guestState={...guestState,x:9999};clock+=110;guest.tick();host.tick();assert.equal(host.view().players.find(p=>p.name==='Guest').state.x,25);

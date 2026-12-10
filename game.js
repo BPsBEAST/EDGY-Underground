@@ -10,7 +10,7 @@ import {mobileDevice,renderProfile,adaptiveRatio,TouchKeys} from './mobile.mjs?v
 import {wheelSteer,wheelTravel,advanceSpin,damp} from './vehicle-motion.mjs?v=066';
 import {tireDynamics,springStep,chassisTargets,wheelSuspension,footprint,footprintBlocked,sweepMove,createCollisionIndex} from './chassis-physics.mjs?v=070';
 import {cameraPreset,orbitOffset} from './gt3-motion.mjs?v=068';
-import {createLobby,onlineVehicle} from './lobby.mjs?v=072';
+import {createLobby,onlineVehicle} from './lobby.mjs?v=073';
 import {radarScale,radarView,radarProject,radarEdge} from './radar.mjs?v=069';
 warmVehicleLoader(); // Begin network/module work before synchronous city construction.
 const isMobile=mobileDevice({coarse:matchMedia('(pointer:coarse)').matches,touch:navigator.maxTouchPoints,width:screen.width,height:screen.height});
@@ -430,9 +430,9 @@ const onlineSelect=$('lobbycar');for(const c of CARS){const opt=document.createE
 onlineSelect.onchange=()=>{onlineCarId=onlineVehicle(CARS,garage.state,onlineSelect.value).id;renderLobby(lobby.view())};
 function onlineState(){const c=onlineVehicle(CARS,garage.state,onlineCarId);return {car:c.id,color:garage.state.owned[c.id]?.color??c.color,x:pos.x,z:pos.y,h:angle(0,heading),driving:running&&onlineRun}}
 function renderLobby(v){
- $('lobbystatus').textContent=v.status;$('lobbycodeout').textContent=v.code||'—';$('lobbyplayers').replaceChildren();
+ $('lobbystatus').textContent=v.status;$('lobbyphase').textContent=v.connected?(v.role==='host'?'HOST · OPEN':'GUEST · CONNECTED'):v.role?(v.role==='guest'?'JOINING · ':'CREATING · ')+v.phase.toUpperCase():'OFFLINE';$('lobbycodeout').textContent=v.code||'—';$('lobbyplayers').replaceChildren();
  for(const p of v.players){const li=document.createElement('li');li.textContent=p.name+(p.id===v.localId?' · YOU':'')+(p.state?.driving?' · DRIVING':'');$('lobbyplayers').append(li)}
- $('lobbycreate').disabled=!!v.role;$('lobbyjoin').disabled=!!v.role;$('lobbycopy').disabled=!v.connected;$('lobbyleave').disabled=!v.role;$('lobbydrive').disabled=!v.connected||startPending;
+ $('lobbycreate').disabled=!!v.role;$('lobbycreate').textContent=v.role==='host'?'HOSTING LOBBY':'CREATE LOBBY';$('lobbyjoin').textContent=v.role==='guest'&&!v.connected?'JOINING…':'JOIN';$('lobbyleave').textContent=v.role&&!v.connected?'CANCEL CONNECTION':'LEAVE LOBBY';$('lobbyjoin').disabled=!!v.role;$('lobbycopy').disabled=!v.connected;$('lobbyleave').disabled=!v.role;$('lobbydrive').disabled=!v.connected||startPending;
  const selected=onlineVehicle(CARS,garage.state,onlineCarId);onlineSelect.value=selected.id;$('lobbycarstatus').textContent=garage.state.owned[selected.id]?'YOUR CAR · OWNED':'FREE LOAN CAR · ONLINE ONLY';
  $('lobbydrive').textContent=v.connected?'ENTER ONLINE FREE ROAM':'CONNECT TO LOBBY FIRST';
  if(onlineRun&&!v.connected){onlineRun=false;clearRemoteCars();menu()}

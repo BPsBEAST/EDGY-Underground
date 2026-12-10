@@ -224,3 +224,6 @@ Static city transforms are frozen after construction; dynamic vehicle, checkpoin
 
 ## v0.7.2 — Lobby entry fix
 A connected host or guest can enter online free roam with no owned car. Choose any original car in the lobby; unowned models are free loaners for online sessions only. Owned upgrades and paint are reused; the career inventory is unchanged. The online state advertises the chosen loaner, not the career active car. Solo purchase requirements remain unchanged.
+
+## v0.7.3 — Lobby connection recovery
+Reliable ordered PeerJS data channel; retry guest hello every 750 ms until admission, with idempotent host acknowledgment. Separate signaling, transport and handshake diagnostics and timeouts. Lobby roster admission no longer depends on every driving snapshot passing validation. Existing PeerJS ICE configuration retained; cross-network NAT/VPN restrictions may still require a dedicated relay. Simulated test deliberately drops the first hello and roster response.

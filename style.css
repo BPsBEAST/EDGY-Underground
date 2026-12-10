@@ -189,3 +189,5 @@ html.mobile .radarinfo{display:none}
 @media(max-height:700px){#lobby{place-items:start center}.lobbypanel{padding:14px;gap:7px}.lobbypanel h1{font-size:32px}}
 
 .lobbypanel select{width:100%;min-width:0;background:#080e19;color:#fff;border:1px solid #495d70;padding:12px;border-radius:7px;font:inherit;color-scheme:dark}#lobbycarstatus{color:var(--cyan);letter-spacing:.5px}
+
+#lobbyphase{font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cyan)}
