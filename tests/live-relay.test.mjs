@@ -14,7 +14,7 @@ function client(){
  return {open,wait,send:m=>socket.send(JSON.stringify({v:1,...m})),socket};
 }
 try{
- const host=client();await host.open;host.send({type:'host',name:'EDGY smoke host'});const welcome=await host.wait(m=>m.type==='welcome');assert.match(welcome.code,/^[A-HJ-NP-Z2-9]{8}$/);assert.equal(welcome.chat,true,'deployed relay has no chat capability');assert.equal(welcome.challenges,true,'deployed relay has no challenge capability');
+ const host=client();await host.open;host.send({type:'host',name:'EDGY smoke host'});const welcome=await host.wait(m=>m.type==='welcome');assert.match(welcome.code,/^[A-HJ-NP-Z2-9]{8}$/);assert.equal(welcome.chat,true,'deployed relay has no chat capability');assert.equal(welcome.challenges,true,'deployed relay has no challenge capability');assert.equal(welcome.impostorEnabled,true,'deployed relay has no Impostor capability');
  const guest=client();await guest.open;guest.send({type:'join',code:welcome.code,name:'EDGY smoke guest'});const joined=await guest.wait(m=>m.type==='welcome');assert.equal(joined.code,welcome.code);
  await host.wait(m=>m.type==='roster'&&m.players.length===2);await guest.wait(m=>m.type==='roster'&&m.players.length===2);
  guest.send({type:'state',state:{car:'s13',x:10,z:120,h:0,color:16777215,driving:true}});
@@ -22,6 +22,7 @@ try{
  host.send({type:'chat',text:'Smoke chat'});await guest.wait(m=>m.type==='chat'&&m.text==='Smoke chat'&&m.sender===welcome.id);
  host.send({type:'state',state:{car:'s13',x:0,z:120,h:0,color:16777215,driving:true}});await guest.wait(m=>m.type==='roster'&&m.players.some(p=>p.id===welcome.id&&p.state?.driving));
  guest.send({type:'race-invite',course:'cavalum'});const invitation=await host.wait(m=>m.type==='roster'&&m.invite?.creator===joined.id&&m.invite.course==='cavalum');host.send({type:'race-answer',id:invitation.invite.id,accept:true});await guest.wait(m=>m.type==='roster'&&m.race?.phase==='countdown'&&m.race.course==='cavalum'&&m.race.entries.length===2);
+ guest.send({type:'despawn'});await host.wait(m=>m.type==='roster'&&m.players.some(p=>p.id===joined.id&&p.state?.driving===false));
  host.send({type:'leave'});await guest.wait(m=>m.type==='closed');
  console.log('Live WSS smoke passed: create, join, relay state, close.');
 }finally{for(const socket of sockets)socket.terminate()}

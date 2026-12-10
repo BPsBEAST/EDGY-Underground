@@ -62,6 +62,8 @@ jobs:
           node tests/vehicle-contact.test.mjs
           node tests/race-invite.test.mjs
           node tests/relay.test.mjs
+          node tests/spawn-garage.test.mjs
+          node tests/impostor.test.mjs
       - name: Install browser and matching Three.js
         run: |
           npm install --no-save --ignore-scripts playwright@1.51.1 three@0.170.0
