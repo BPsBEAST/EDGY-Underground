@@ -1,5 +1,6 @@
 // Fictional northern Portuguese street plan. Coordinates are shared by rendering, minimap and plot validation.
 import {ROAD_X,ROAD_Z,WORLD,DISTRICTS,worldBlocked} from './city-layout.mjs?v=061';
+import {SPAWN_GARAGE,inSpawnGarage} from './spawn-garage.mjs';
 function smooth(points){
  let p=points;
  for(let k=0;k<3;k++){
@@ -86,6 +87,7 @@ export function makePlots(){
   const px=x+(rnd()-.5)*8,pz=z+(rnd()-.5)*8,w=8+rnd()*8,d=8+rnd()*7;
   const radius=Math.hypot(w/2,d/2)+2.4;
   if(px>-180&&px<180&&px+radius>173||px>220&&px-radius<227||px>=180&&px<=220||worldBlocked(px,pz)||Math.abs(pz)+radius>174||px-radius<-174||px+radius>534)continue;
+  if(inSpawnGarage(px,pz,radius))continue;
   if(roadClearance(px,pz)<radius||roadClearance(px,pz)>27)continue;
   if(plots.some(p=>Math.abs(p.x-px)<(p.w+w)/2+4&&Math.abs(p.z-pz)<(p.d+d)/2+4))continue;
   const east=px>220,nearRiver=(px>125&&px<180)||(px>220&&px<280);
@@ -105,7 +107,7 @@ if(CHAPEL)CHAPEL.kind='chapel';
 export const FUEL=choosePlot(-95,63,[MEET,CHAPEL]),MARKET=choosePlot(417,38,[MEET,CHAPEL,FUEL]);
 if(FUEL)FUEL.kind='fuel';if(MARKET)MARKET.kind='market';
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
-const flatSites=[{x:360,z:0,w:28,d:28},MEET,FUEL,MARKET].filter(Boolean);
+const flatSites=[{x:360,z:0,w:28,d:28},MEET,FUEL,MARKET,SPAWN_GARAGE].filter(Boolean);
 export function surfaceHeight(x,z){
  const bank=ease((Math.abs(x-200)-48)/60),spawn=ease((Math.hypot(x,z-120)-32)/50);
  const hill=(cx,cz,a,sx,sz)=>a*Math.exp(-(((x-cx)/sx)**2+((z-cz)/sz)**2));

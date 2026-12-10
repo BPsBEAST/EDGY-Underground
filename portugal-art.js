@@ -1,4 +1,5 @@
-import {STREETS,ROUNDABOUT,PLOTS,LANDMARKS,roadClearance,streetDistance,nearestRoad,scenicHeight,surfaceHeight,gradeAt,regionalRoad} from './portugal-layout.mjs?v=070';
+import {STREETS,ROUNDABOUT,PLOTS,LANDMARKS,roadClearance,streetDistance,nearestRoad,scenicHeight,surfaceHeight,gradeAt,regionalRoad} from './portugal-layout.mjs?v=084';
+import {SPAWN_SLOTS,inSpawnGarage} from './spawn-garage.mjs';
 export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGlow,lowDetail=false}){
  // Static mesh batches: hundreds of architectural details with a small number of draw calls.
  const root=new T.Group();scene.add(root);const extraGlows=[];
@@ -81,7 +82,7 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
   sample(s,34,(x,z,dx,dz)=>{
    for(const side of [-1,1]){
     const px=x+dz*(s.half+1.1)*side,pz=z-dx*(s.half+1.1)*side;
-    if(px>174&&px<226||Math.abs(pz)>171||px<-171||px>531||STREETS.some(o=>o!==s&&streetDistance(px,pz,o)<o.half+2)||Math.hypot(px-360,pz)<17)continue;
+    if(inSpawnGarage(px,pz,1)||px>174&&px<226||Math.abs(pz)>171||px<-171||px>531||STREETS.some(o=>o!==s&&streetDistance(px,pz,o)<o.half+2)||Math.hypot(px-360,pz)<17)continue;
     box(iron,px,2.4,pz,.16,4.8,.16);box(lit,px,4.85,pz,.52,.24,.52);colliders.push({x:px,z:pz,w:.13,d:.13,kind:'pole'});
     if(!lowDetail||Math.round((px+pz)/8)%3===0){const glow=groundGlow(root,0xffcb87,px,pz,9,10,.23,surfaceHeight(px,pz)+.085);glow.rotation.set(-Math.PI/2,0,0);extraGlows.push(glow)}
    }
@@ -181,8 +182,22 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
  }
  for(let i=0;i<420;i++){
   const x=-171+rnd()*702,z=-169+rnd()*338;
-  if(x>173&&x<227||roadClearance(x,z)<3.5||PLOTS.some(p=>Math.abs(p.x-x)<p.w/2+4&&Math.abs(p.z-z)<p.d/2+4)||Math.hypot(x-360,z)<18)continue;
+  if(inSpawnGarage(x,z,2)||x>173&&x<227||roadClearance(x,z)<3.5||PLOTS.some(p=>Math.abs(p.x-x)<p.w/2+4&&Math.abs(p.z-z)<p.d/2+4)||Math.hypot(x-360,z)<18)continue;
   tree(x,z,3.3+rnd()*3);colliders.push({x,z,w:.175,d:.175,kind:'tree'});
+ }
+ // Dedicated four-bay, drive-through spawn hub facing the main road.
+ const garageDark=mat(0x252f3b,{metalness:.45,roughness:.7}),garageNeon=mat(0x32e7ff,{emissive:0x19bddd,emissiveIntensity:2});
+ box(garageDark,40,.08,104,36,.12,29);
+ box(iron,40,2.1,91,36,4.2,.5);colliders.push({x:40,z:91,w:18,d:.25,kind:'wall'});
+ box(garageDark,40,4.45,94,36,.28,6.6);
+ for(const x of [22,58]){box(iron,x,2.1,97,.35,4.2,.35);colliders.push({x,z:97,w:.22,d:.22,kind:'pole'})}
+ box(garageNeon,40,4.3,97.3,36,.09,.12);
+ const garageBoard=sign('EDGY SPAWN GARAGE','#32e7ff',19);garageBoard.position.set(40,5.15,97.5);root.add(garageBoard);
+ for(let i=0;i<SPAWN_SLOTS.length;i++){const {x,z}=SPAWN_SLOTS[i];
+  for(const dx of [-3.3,3.3])box(white,x+dx,.16,z,.11,.025,10);
+  box(white,x,.16,z-5,6.6,.025,.11);
+  const bay=sign('0'+(i+1),'#a2edff',2.4);bay.position.set(x,2.5,91.3);root.add(bay);
+  box(garageNeon,x,.17,z-4.8,2.2,.035,.15);
  }
  // Azulejo-style local name signs are mounted outside carriageways, facing the nearest road.
  for(const l of LANDMARKS){

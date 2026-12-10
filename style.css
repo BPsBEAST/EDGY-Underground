@@ -229,3 +229,6 @@ html.mobile #menu{overflow:auto}html.mobile #drivechatbutton{left:10px;top:148px
 #raceinvite h2{margin:8px 0;font:800 25px 'Barlow Condensed',Impact,sans-serif;overflow-wrap:anywhere}#raceinvite p{font-size:12px;color:#bed3e5}#raceinvite small{display:block;font-size:10px;color:#95a9c1;overflow-wrap:anywhere}.inviteactions{display:flex;gap:8px;margin-top:12px}.inviteactions button{flex:1;padding:10px;font-size:11px;border-radius:6px}html.mobile #raceinvite{padding:10px;top:15%}html.mobile #raceinvite h2{font-size:20px}
 
 #racecourse{pointer-events:auto;width:100%;margin-top:5px;padding:7px 4px;color:#e4edf7;background:#111426;border:1px solid #49516b;font-size:10px;border-radius:4px}html.mobile #racecourse{font-size:8px}
+
+/* V0.8.4: keep chat above game overlays and allow native text input. */
+#drivechat{z-index:8;isolation:isolate}#menusession{position:relative;z-index:2}#menuchatform,#drivechatform,#menuchatinput,#drivechatinput{pointer-events:auto;touch-action:auto;-webkit-user-select:text;user-select:text}#menuchatinput,#drivechatinput{cursor:text}#spawnnotice{position:absolute;top:15%;left:50%;transform:translateX(-50%);z-index:7;max-width:85vw;padding:12px 18px;background:#0b1524f0;border:1px solid var(--cyan);border-radius:8px;color:#dcf7ff;font-size:12px;text-align:center;pointer-events:none}
