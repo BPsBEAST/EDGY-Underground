@@ -22,7 +22,7 @@ export function createRelay({now=Date.now,limit=250}={}){
     c.room=room;c.name=cleanName(m.name);c.state=null;room.members.add(c);send(c,{type:'welcome',id:c.id,code,role:room.host===c?'host':'guest',chat:true,racing:true});roster(room);return;
    }
    if(m.type==='leave'){leave(c);return}
-   if(m.type==='race-start'&&c.room){const room=c.room,drivers=[...room.members].filter(p=>p.state?.driving);if(room.host!==c||drivers.length<2||room.race&&racePhase(room.race,now())!=='finished'){send(c,{type:'race-error',reason:'Host only · at least 2 drivers · finish current race first'});return}room.race=createRace(drivers.map(p=>p.id),now(),randomUUID());roster(room);return}
+   if(m.type==='race-start'&&c.room){const room=c.room,drivers=[...room.members].filter(p=>p.state?.driving);if(room.host!==c||!c.state?.driving||drivers.length<2||room.race&&racePhase(room.race,now())!=='finished'){send(c,{type:'race-error',reason:'Host only · at least 2 drivers · finish current race first'});return}room.race=createRace(drivers.map(p=>p.id),now(),randomUUID());roster(room);return}
    if(m.type==='chat'&&c.room){const text=cleanChat(m.text);if(!text||now()-c.lastChat<700){send(c,{type:'chat-error',reason:'Slow down or enter a message.'});return}c.lastChat=now();const msg={type:'chat',id:randomUUID(),sender:c.id,name:c.name,text};for(const member of c.room.members)send(member,msg);return}
    if(m.type==='state'&&c.room&&now()-c.lastState>=70){const s=cleanState(m.state,cars);if(s){c.lastState=now();c.state=s;if(c.room.race)updateRaceProgress(c.room.race,c.id,s,now())}}
   });

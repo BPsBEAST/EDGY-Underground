@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {createRelay} from '../relay-core.mjs';
 import {createRelayLobby} from '../relay-client.mjs';
 import {PROTOCOL} from '../lobby.mjs';
+import {COURSE} from '../online-race.mjs';
 let time=1000;
 const relay=createRelay({now:()=>time}),cars=new Set(['s13','gt3rs']);
 class MockServerSocket{
@@ -24,5 +25,8 @@ guest.join('Guest',host.view().code);await Promise.resolve();assert.ok(guest.vie
 host.tick();guest.tick();relay.tick();assert.equal(guest.view().players.find(p=>p.name==='Host').state.x,0);
 time+=100;hostState={...hostState,x:25};host.tick();relay.tick();assert.equal(guest.view().players.find(p=>p.name==='Host').state.x,25);
 const receivedOther=[];const other=createRelayLobby({...options,getState:()=>hostState,onChat:m=>receivedOther.push(m)});other.host('Other');await Promise.resolve();assert.ok(other.view().connected);assert.ok(host.view().chat&&guest.view().chat);assert.ok(host.sendChat('Hello'));assert.equal(receivedGuest.at(-1).text,'Hello');assert.equal(receivedHost.at(-1).name,'Host');assert.ok(!host.sendChat('Spam'));time+=800;assert.ok(guest.sendChat('  Hi  '));assert.equal(receivedHost.at(-1).text,'Hi');assert.equal(receivedOther.length,0);assert.ok(other.sendChat('Private'));assert.equal(receivedGuest.length,2);other.leave();
+assert.ok(host.view().racing&&guest.view().racing);assert.ok(!guest.startRace());assert.ok(host.startRace());assert.equal(guest.view().race.phase,'countdown');assert.equal(guest.view().race.entries.length,2);
+const started=host.view().race.id;assert.ok(host.startRace());assert.equal(host.view().race.id,started);time+=5100;relay.tick();assert.equal(guest.view().race.phase,'running');
+for(const [x,z] of COURSE.slice(1)){time+=1000;hostState={...hostState,x,z};host.tick();relay.tick()}assert.equal(guest.view().race.entries.find(e=>e.id===host.view().localId).idx,COURSE.length);assert.ok(guest.view().race.entries.find(e=>e.id===host.view().localId).finish>0);guest.leave();relay.tick();assert.equal(host.view().race.phase,'finished');assert.ok(host.view().race.entries.find(e=>e.id!==host.view().localId).dnf);
 host.leave();assert.ok(!guest.view().connected);assert.equal(relay.stats().rooms,0);
 console.log('Relay host, join, state forwarding and disconnect passed');

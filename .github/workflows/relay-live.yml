@@ -7,6 +7,7 @@ on:
       - 'relay-config.mjs'
       - 'relay-server.mjs'
       - 'relay-core.mjs'
+      - 'online-race.mjs'
       - 'tests/live-relay.test.mjs'
       - '.github/workflows/relay-live.yml'
 permissions:
