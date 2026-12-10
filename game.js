@@ -85,6 +85,8 @@ for(const x of [177.5,222.5])for(const [lo,hi] of [[-178,-132],[-108,-12],[12,10
 }
 const startSign=sign('MIDNIGHT CIRCUIT','#32e7ff',14);startSign.position.set(1,8,120);startSign.rotation.y=Math.PI/2;scene.add(startSign);for(const z of [108,132])box(scene,pole,.35,8,.35,1,4,z);
 for(let i=0;i<12;i++)box(scene,i%2?dark:white,.8,.026,1.5,1,.032,111.75+i*1.5);
+// The map and its signs/lighting are static. Keep their already computed world matrices.
+scene.updateMatrixWorld(true);for(const root of scene.children)root.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false});
 const route=[[0,120],[120,120],[120,0],[120,-120],[0,-120],[-120,-120],[-120,0],[-120,120],[0,120]].map(([x,z])=>new T.Vector2(x,z));
 const checkpoint=new T.Group();const ring=new T.Mesh(new T.TorusGeometry(5.8,.12,8,48),neonC);ring.position.y=5.8;checkpoint.add(ring);for(const x of [-7,7])box(checkpoint,neonC,.23,5.8,.23,x,2.9,0);scene.add(checkpoint);checkpoint.visible=false;
 // Lofted original coupe: cross sections describe a tapered, sculpted body.

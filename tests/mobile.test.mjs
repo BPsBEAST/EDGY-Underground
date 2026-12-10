@@ -13,3 +13,6 @@ assert.equal(adaptiveRatio(1,low,30),1);
 const keys=new TouchKeys();keys.press(1,'ArrowUp');keys.press(2,'ArrowLeft');
 assert.ok(keys.has('ArrowUp')&&keys.has('ArrowLeft'));keys.press(3,'ArrowUp');keys.release(1);assert.ok(keys.has('ArrowUp'));keys.release(3);assert.ok(!keys.has('ArrowUp')&&keys.has('ArrowLeft'));keys.clear();assert.ok(!keys.has('ArrowLeft'));
 console.log('Mobile render profile and multi-touch logic passed.');
+
+const high=renderProfile(false,'auto',2);assert.equal(adaptiveRatio(1.65,high,35),1.55);assert.equal(adaptiveRatio(1,high,35),1);assert.equal(adaptiveRatio(1.2,high,60),1.25);
+assert.equal(adaptiveRatio(.8,renderProfile(false,'auto',.8),35),.8);

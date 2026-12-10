@@ -4,7 +4,7 @@ export function mobileDevice({coarse=false,touch=0,width=1280,height=800}={}){
 }
 export function renderProfile(mobile,quality='auto',dpr=1){
  const low=quality==='low'||quality==='auto'&&mobile;
- return {low,pixelRatio:Math.min(dpr,low?1:1.65),minRatio:low?.65:1,fps:low?30:60,far:low?340:520,antialias:!low};
+ return {low,pixelRatio:Math.min(dpr,low?1:1.65),minRatio:Math.min(dpr,low?.65:1),fps:low?30:60,far:low?340:520,antialias:!low};
 }
 export function adaptiveRatio(current,profile,fps){
  if(fps<profile.fps*.8)return Math.max(profile.minRatio,Math.round((current-.1)*100)/100);

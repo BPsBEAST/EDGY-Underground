@@ -76,6 +76,6 @@ export function createCollisionIndex(bodies,cell=24){
   const ax=Math.floor((x-r)/cell),bx=Math.floor((x+r)/cell),az=Math.floor((z-r)/cell),bz=Math.floor((z+r)/cell);
   if(ax===bx&&az===bz)return cells.get(key(ax,az))||[];
   const result=new Set();for(let ix=ax;ix<=bx;ix++)for(let iz=az;iz<=bz;iz++)for(const b of cells.get(key(ix,iz))||[])result.add(b);
-  return result;
+  return [...result];
  }};
 }

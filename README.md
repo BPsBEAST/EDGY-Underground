@@ -213,3 +213,5 @@ All 11 current GLB JSON node and material trees have now been inspected. The R34
 - Render loading/menu scenes at 12/24 FPS instead of full frame rate; keep gameplay target and enable adaptive resolution on desktop as well as mobile.
 - Static spatial collision broad phase preserves the exact swept footprint tests and camera obstruction checks. Shared skid geometry, reduced HUD updates, no race DOM writes in the physics loop, and no duplicate reset/unused drivetrain computation.
 - Unified city layout import, unchanged original GLBs, wheel rig, geometry, career save and map. No claimed FPS/loading speedup without measurements.
+
+Static city transforms are frozen after construction; dynamic vehicle, checkpoint and skid transforms remain live. High-DPI rendering adapts resolution only when frame rate falls below its target band.

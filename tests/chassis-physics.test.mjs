@@ -33,5 +33,5 @@ const index=createCollisionIndex(obstacles);
 for(let x=-100;x<=100;x+=3)for(let z=-100;z<=100;z+=7)for(const h of [0,.9,2.1]){
  assert.equal(footprintBlocked(x,z,h,shape,()=>false,index.near(x,z,shape.offset+shape.radius)),footprintBlocked(x,z,h,shape,()=>false,obstacles));
 }
-assert.ok(index.near(0,0,3).length<obstacles.length/4 || index.near(0,0,3).size<obstacles.length/4);
+assert.ok(index.near(0,0,3).length<obstacles.length/4);
 console.log('Indexed collision candidates match full scan.');
