@@ -3,6 +3,7 @@ import {identifyWheels} from './vehicle-rig.js?v=068';
 const manifestUrl=new URL('./assets/cars/manifest.json?v=052',import.meta.url);
 let manifestPromise,loaderPromise;
 function manifest(){return manifestPromise??=fetch(manifestUrl,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Manifest unavailable');return r.json()}).catch(e=>{manifestPromise=null;throw e})}
+export function warmVehicleLoader(){return Promise.all([manifest(),loader()]).catch(()=>null)}
 function loader(){return loaderPromise??=import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader()).catch(e=>{loaderPromise=null;throw e})}
 // Imported models are small relative to the city; avoid stale animated/skinned
 // mesh bounds causing pieces to pop in and out at the camera edge.
@@ -52,10 +53,10 @@ export function createExternalCars({note=()=>{},capacity=3}={}){
     const entry=(await manifest())[car.id];if(task.token!==generation)return false;
     if(!entry||!/^[-a-z0-9]+\.glb$/i.test(entry.file))throw Error('Model not registered');
     const url=new URL(entry.file,manifestUrl);if(entry.revision)url.searchParams.set('v',entry.revision);
-    const [response,gl]=await Promise.all([fetch(url,{signal:task.controller.signal,cache:'no-cache'}),loader()]);
+    const [response,gl]=await Promise.all([fetch(url,{signal:task.controller.signal,cache:entry.revision?'force-cache':'no-cache'}),loader()]);
     if(!response.ok)throw Error('Model download failed: '+response.status);
-    const data=await response.arrayBuffer();if(task.token!==generation)return false;if(task.controller.signal.aborted)throw Error('Model load timed out');
-    const gltf=await gl.parseAsync(data,new URL('.',url).href);root=gltf.scene;
+    const data=await response.arrayBuffer(),downloadMs=performance.now()-started;if(task.token!==generation)return false;if(task.controller.signal.aborted)throw Error('Model load timed out');
+    const parseStart=performance.now();const gltf=await gl.parseAsync(data,new URL('.',url).href);root=gltf.scene;const parseMs=performance.now()-parseStart;
     if(task.token!==generation){dispose(root);return false}if(task.controller.signal.aborted)throw Error('Model load timed out');
     const unwanted=[];root.traverse(o=>{if(o.isCamera||o.isLight)unwanted.push(o)});for(const o of unwanted)o.removeFromParent();
     const orient=new T.Group();orient.add(root);orient.rotation.x=Number(entry.pitch)||0;
@@ -68,11 +69,11 @@ export function createExternalCars({note=()=>{},capacity=3}={}){
     const extraPaint={gt3rs:['Paint11Mtl','Paint1Mtl','Paint21Mtl','Paint2Mtl'],gc8:['Body1Mtl']}[car.id]||[];
     const paint=new Set();root.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m?.color&&!m.map&&(extraPaint.includes(m.name)||/^(car[_ .-]?body[_ .-]?paint|body[_ .-]?paint|paint|carosserie|carpaint)(?:[_. -].*|[0-9]+)?$/i.test(m.name||'')))paint.add(m)}});
     wrapper.updateMatrixWorld(true);const stability=stabilizeMeshes(wrapper);const dimensions={length:size.z*scale,width:size.x*scale,height:size.y*scale};
-    const wheels=identifyWheels(wrapper,dimensions.length,dimensions.width,car.id);
-    const metrics={...assetMetrics(wrapper,data.byteLength,paint,performance.now()-started),wheels:wheels.length,...stability};const result=attach(vehicle,car.id,{root:wrapper,paint,metrics,wheels,dimensions},task.color);root=null;return result;
+    const rigStart=performance.now();const wheels=identifyWheels(wrapper,dimensions.length,dimensions.width,car.id);
+    const metrics={...assetMetrics(wrapper,data.byteLength,paint,performance.now()-started),wheels:wheels.length,downloadMs:Math.round(downloadMs),parseMs:Math.round(parseMs),rigMs:Math.round(performance.now()-rigStart),...stability};const result=attach(vehicle,car.id,{root:wrapper,paint,metrics,wheels,dimensions},task.color);root=null;return result;
    }catch(e){if(root)dispose(root);if(task.token===generation){vehicle.g.visible=false;note('error',{message:task.controller.signal.aborted?'Download timed out. Retry.':String(e.message||e)});console.warn('Vehicle import',car.id,e)}return false}
    finally{clearTimeout(timeout);if(pending===task)pending=null}
   })();return task.promise;
  }
- return {select,recolor,clear(){generation++;pending?.controller.abort();pending=null;detach();for(const asset of cache.values())dispose(asset.root);cache.clear()}};
+ return {select,recolor,get loading(){return pending!==null},clear(){generation++;pending?.controller.abort();pending=null;detach();for(const asset of cache.values())dispose(asset.root);cache.clear()}};
 }

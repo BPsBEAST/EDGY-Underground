@@ -60,3 +60,22 @@ export function sweepMove(x,z,vx,vz,dt,blocked){
  }
  return {x,z,vx,vz,hit,impact};
 }
+
+// Static broad phase: exact collision geometry is unchanged. Query all cells
+// touched by the footprint; deduplicate bodies crossing a cell boundary.
+export function createCollisionIndex(bodies,cell=24){
+ const cells=new Map(),key=(x,z)=>x+','+z;
+ for(const b of bodies){
+  const w=Math.max(.1,b.w-(b.margin??0)),d=Math.max(.1,b.d-(b.margin??0));
+  for(let ix=Math.floor((b.x-w)/cell);ix<=Math.floor((b.x+w)/cell);ix++)
+   for(let iz=Math.floor((b.z-d)/cell);iz<=Math.floor((b.z+d)/cell);iz++){
+    const k=key(ix,iz);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(b);
+   }
+ }
+ return {near(x,z,r=0){
+  const ax=Math.floor((x-r)/cell),bx=Math.floor((x+r)/cell),az=Math.floor((z-r)/cell),bz=Math.floor((z+r)/cell);
+  if(ax===bx&&az===bz)return cells.get(key(ax,az))||[];
+  const result=new Set();for(let ix=ax;ix<=bx;ix++)for(let iz=az;iz<=bz;iz++)for(const b of cells.get(key(ix,iz))||[])result.add(b);
+  return result;
+ }};
+}

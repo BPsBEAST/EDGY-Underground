@@ -207,3 +207,9 @@ All 11 current GLB JSON node and material trees have now been inspected. The R34
 - Press M or tap MAP to toggle the north-up regional overview; tap RADAR to return. Overview is a HUD overlay, not a pause menu. No route finding or GPS waypoints in this release.
 - Driving camera supports two-finger pinch zoom, normalized scroll and faster obstruction contraction. Existing garage camera and career storage remain unchanged.
 - Radar projection tests extend the regional layout checks; mobile pinch browser test added. Browser visual verification remains required.
+
+## v0.7.0 — Performance pass
+- Start the shared manifest and GLTF loader before city construction. Revisioned models use browser HTTP cache; unversioned models revalidate. Existing decoded-model cache and pending-request coalescing remain intact. Network, parse and wheel rig timing shown in garage diagnostics.
+- Render loading/menu scenes at 12/24 FPS instead of full frame rate; keep gameplay target and enable adaptive resolution on desktop as well as mobile.
+- Static spatial collision broad phase preserves the exact swept footprint tests and camera obstruction checks. Shared skid geometry, reduced HUD updates, no race DOM writes in the physics loop, and no duplicate reset/unused drivetrain computation.
+- Unified city layout import, unchanged original GLBs, wheel rig, geometry, career save and map. No claimed FPS/loading speedup without measurements.

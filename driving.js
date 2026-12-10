@@ -22,14 +22,15 @@ export function stepLongitudinal(speed,reverseHold,inputs,stats,dt){
  if(!throttle&&!brake&&Math.abs(speed)<.12)speed=0;
  return {speed:Math.max(-11,speed),reverseHold};
 }
+const GEAR_LIMITS=[.19,.33,.49,.65,.82,1];
 export function transmission(speed,top,gear,throttle,boosting){
  const kph=Math.abs(speed)*3.6;
- const limits=[.19,.33,.49,.65,.82,1].map(x=>x*top*3.6);
+ const limit=i=>GEAR_LIMITS[i]*top*3.6;
  if(speed<-.3)return {gear:-1,rpm:clamp(950+kph*105,950,6500)};
  let g=clamp(gear,1,6);
- while(g<6&&kph>limits[g-1]*.96)g++;
- while(g>1&&kph<limits[g-2]*.78)g--;
- const base=g===1?0:limits[g-2]*.70;
- const span=Math.max(1,limits[g-1]-base);
+ while(g<6&&kph>limit(g-1)*.96)g++;
+ while(g>1&&kph<limit(g-2)*.78)g--;
+ const base=g===1?0:limit(g-2)*.70;
+ const span=Math.max(1,limit(g-1)-base);
  return {gear:g,rpm:clamp(900+clamp((kph-base)/span,0,1)*6300+(throttle?350:0)+(boosting?180:0),900,7800)};
 }

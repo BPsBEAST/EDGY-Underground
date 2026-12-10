@@ -1,4 +1,4 @@
-import {STREETS,ROUNDABOUT,PLOTS,LANDMARKS,roadClearance,streetDistance,nearestRoad,scenicHeight,surfaceHeight,gradeAt,regionalRoad} from './portugal-layout.mjs?v=064';
+import {STREETS,ROUNDABOUT,PLOTS,LANDMARKS,roadClearance,streetDistance,nearestRoad,scenicHeight,surfaceHeight,gradeAt,regionalRoad} from './portugal-layout.mjs?v=070';
 export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGlow,lowDetail=false}){
  // Static mesh batches: hundreds of architectural details with a small number of draw calls.
  const root=new T.Group();scene.add(root);const extraGlows=[];

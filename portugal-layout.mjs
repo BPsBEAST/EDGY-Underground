@@ -1,5 +1,5 @@
 // Fictional northern Portuguese street plan. Coordinates are shared by rendering, minimap and plot validation.
-import {ROAD_X,ROAD_Z,WORLD,DISTRICTS,worldBlocked} from './city-layout.mjs';
+import {ROAD_X,ROAD_Z,WORLD,DISTRICTS,worldBlocked} from './city-layout.mjs?v=061';
 function smooth(points){
  let p=points;
  for(let k=0;k<3;k++){

@@ -26,3 +26,12 @@ for(const type of ['FWD','RWD','AWD'])for(const speed of [-11,0,20,90])for(const
  assert.ok(Object.values(r).every(Number.isFinite));assert.ok(r.lateralRate>0&&r.driveLimit>0);
 }
 console.log('Chassis springs, tire grip, drivetrain differences and swept footprint collision checks passed.');
+
+import {createCollisionIndex} from '../chassis-physics.mjs';
+const obstacles=Array.from({length:100},(_,i)=>({x:(i%10)*17-85,z:Math.floor(i/10)*19-95,w:3+i%6,d:2+i%4,margin:i%2?1.25:0}));
+const index=createCollisionIndex(obstacles);
+for(let x=-100;x<=100;x+=3)for(let z=-100;z<=100;z+=7)for(const h of [0,.9,2.1]){
+ assert.equal(footprintBlocked(x,z,h,shape,()=>false,index.near(x,z,shape.offset+shape.radius)),footprintBlocked(x,z,h,shape,()=>false,obstacles));
+}
+assert.ok(index.near(0,0,3).length<obstacles.length/4 || index.near(0,0,3).size<obstacles.length/4);
+console.log('Indexed collision candidates match full scan.');
