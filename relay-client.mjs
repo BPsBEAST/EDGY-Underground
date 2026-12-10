@@ -1,4 +1,4 @@
-import {PROTOCOL,MAX_PLAYERS,normalizeCode,validCode,cleanName,cleanState} from './lobby.mjs?v=085';
+import {PROTOCOL,MAX_PLAYERS,normalizeCode,validCode,cleanName,cleanState} from './lobby.mjs?v=086';
 import {cleanChat} from './session-chat.mjs';
 export function createRelayLobby({cars,getState,onChange=()=>{},onChat=()=>{},onChatError=()=>{},onRaceError=()=>{},url,Socket=globalThis.WebSocket,now=()=>performance.now()}){
  let ws=null,epoch=0,timer=null,lastSend=-Infinity,role='',code='',name='',status='Offline',phase='idle',connected=false,id='',players=[],spawnSlot=null,chat=false,lastChat=-Infinity,racing=false,race=null,challenges=false,invite=null,impostorEnabled=false,impostor=null;
@@ -26,5 +26,5 @@ export function createRelayLobby({cars,getState,onChange=()=>{},onChat=()=>{},on
  }
  function tick(force=false){if(!connected||!force&&now()-lastSend<100)return;lastSend=now();const state=cleanState(getState(),cars);if(state)send({type:'state',state})}
  function sendChat(value){const text=cleanChat(value);if(!connected||!text||now()-lastChat<750)return false;if(!send({type:'chat',text}))return false;lastChat=now();return true}
- return {host:n=>start('host',n),join:(n,c)=>start('guest',n,c),view,leave,tick,despawn:()=>connected&&send({type:'despawn'}),sendChat,startRace:course=>connected&&challenges&&send({type:'race-invite',course}),answerRace:accept=>connected&&challenges&&!!invite&&send({type:'race-answer',id:invite.id,accept}),cancelRace:()=>connected&&!!invite&&send({type:'race-cancel',id:invite.id})};
+ return {host:n=>start('host',n),join:(n,c)=>start('guest',n,c),view,leave,tick,despawn:()=>connected&&send({type:'despawn'}),sendChat,startRace:course=>connected&&challenges&&(course!=='impostor'||impostorEnabled)&&send({type:'race-invite',course}),answerRace:accept=>connected&&challenges&&!!invite&&send({type:'race-answer',id:invite.id,accept}),cancelRace:()=>connected&&!!invite&&send({type:'race-cancel',id:invite.id})};
 }

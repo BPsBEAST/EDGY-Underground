@@ -14,7 +14,7 @@ export function stepLongitudinal(speed,reverseHold,inputs,stats,dt){
   else speed+=(stats.accel*(1-.38*clamp(speed/max,0,1))*(1+(profile.launch-1)*Math.exp(-speed/9))+(boosting?stats.nitro*.82:0))*dt;
  }else if(brake&&!throttle){
   if(speed>.25){speed=Math.max(0,speed-31*dt);reverseHold=0}
-  else {if(speed>0)speed=0;reverseHold+=dt;if(reverseHold>=.23)speed-=7*dt}
+  else {if(speed>0)speed=0;reverseHold+=dt;if(reverseHold>=.10)speed-=7*dt}
  }else if(brake&&throttle){speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-31*dt);reverseHold=0}
  else reverseHold=0;
  speed*=Math.exp(-dt*(.075+(throttle||brake?0:.32)+(handbrake?.35:0)));

@@ -28,7 +28,7 @@ jobs:
       - name: Confirm deployed backend features
         run: |
           for i in $(seq 1 24); do
-            if curl -fsS --max-time 10 https://edgy-underground-relay.onrender.com/health | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{try{const h=JSON.parse(s);if(h.version!=='0.8.5'||h.chat!==true||h.challenges!==true||h.impostor!==true)process.exit(1);console.log(h)}catch{process.exit(1)}})"; then exit 0; fi
+            if curl -fsS --max-time 10 https://edgy-underground-relay.onrender.com/health | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{try{const h=JSON.parse(s);if(h.version!=='0.8.6'||h.chat!==true||h.challenges!==true||h.impostor!==true)process.exit(1);console.log(h)}catch{process.exit(1)}})"; then exit 0; fi
             sleep 10
           done
           echo 'Render has not deployed the chat/challenge backend yet'; exit 1

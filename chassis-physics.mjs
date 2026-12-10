@@ -54,8 +54,8 @@ export function sweepMove(x,z,vx,vz,dt,blocked){
   if(!blocked(nx,nz)){x=nx;z=nz;continue}
   hit=true;
   const xFree=!blocked(nx,z),zFree=!blocked(x,nz);
-  if(xFree){x=nx;impact=Math.max(impact,Math.abs(vz));vz=0;vx*=.82}
-  else if(zFree){z=nz;impact=Math.max(impact,Math.abs(vx));vx=0;vz*=.82}
+  if(xFree){x=nx;impact=Math.max(impact,Math.abs(vz));vz=0;vx*=.96}
+  else if(zFree){z=nz;impact=Math.max(impact,Math.abs(vx));vx=0;vz*=.96}
   else{impact=Math.max(impact,Math.hypot(vx,vz));vx=0;vz=0;break}
  }
  return {x,z,vx,vz,hit,impact};

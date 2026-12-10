@@ -1,0 +1,1 @@
+import assert from 'node:assert/strict';import {tirePoint} from '../skid-trace.mjs';assert.deepEqual(tirePoint(10,20,0,-.8,-1.4),{x:9.2,z:18.6});const p=tirePoint(10,20,Math.PI/2,-.8,-1.4);assert.ok(Math.abs(p.x-8.6)<1e-8&&Math.abs(p.z-20.8)<1e-8);console.log('Rear tire path alignment passed');
