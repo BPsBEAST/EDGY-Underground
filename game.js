@@ -292,7 +292,7 @@ function drawMap(){
  const north=radarEdge(v.cx+Math.sin(v.angle)*10000,v.cy-Math.cos(v.angle)*10000,w,h,13);
  ctx.fillStyle='#d5e8ed';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('N',north.x,north.y);
  const [x,y]=project(pos.x,pos.y);ctx.save();ctx.translate(x,y);ctx.rotate(radarState.overview?Math.PI-heading:0);ctx.shadowColor='#000';ctx.shadowBlur=5;ctx.fillStyle='#fff';ctx.strokeStyle='#101e25';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(7,7);ctx.lineTo(0,4);ctx.lineTo(-7,7);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
- $('mapscale').textContent=radarState.overview?'REGION':Math.round(50/v.scale/5)*5+' M / 50 PX';
+ $('mapscale').textContent=radarState.overview?'REGION':'VIEW · '+Math.round(w/v.scale/10)*10+' M';
  if(testingMode){radarCanvas.dataset.playerX=x.toFixed(2);radarCanvas.dataset.playerY=y.toFixed(2);radarCanvas.dataset.scale=v.scale.toFixed(4);radarCanvas.dataset.worldX=pos.x.toFixed(2);radarCanvas.dataset.worldZ=pos.y.toFixed(2)}
 }
 function hud(){const speed=vel.length()*3.6;
