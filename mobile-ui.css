@@ -198,3 +198,134 @@ html.mobile #raceinvite{z-index:13}
  html.mobile #touch .touchpedals button{height:58px}
  html.mobile .telemetry{bottom:calc(var(--sb) + 66px)}
 }
+
+/* 0.8.8 | Mobile cockpit V2. Everything is scoped to the mobile HUD. */
+.hud-radar-stack{display:contents}
+html.mobile #hud{
+ --hud-gap:7px;--hud-top:calc(var(--st) + 40px);--radar-w:clamp(112px,32vw,134px);
+ --pedal-h:78px;--hud-surface:linear-gradient(160deg,#142235e8,#08111ee8);
+ --hud-border:#56748d88;
+}
+html.mobile #hud .brand{top:calc(var(--st) + 6px);left:var(--sl);max-width:34vw}
+html.mobile #hud .brand b{font-size:clamp(14px,4vw,18px);line-height:.96}
+html.mobile #hud .topright{top:var(--st);right:var(--sr);gap:5px}
+html.mobile #hud .topright button{width:40px;height:40px;min-height:40px;display:grid;place-items:center;padding:0;border-radius:11px;border:1px solid var(--hud-border);background:var(--hud-surface);letter-spacing:0;font-size:0;color:#e3f0ff;box-shadow:none}
+html.mobile #hud .topright button[aria-pressed=true]{color:var(--cyan);border-color:#32e7ff66}
+html.mobile #hud .topright button::before{content:"";display:block;width:19px;height:19px;background:currentColor;mask:var(--glyph) center/contain no-repeat;-webkit-mask:var(--glyph) center/contain no-repeat}
+html.mobile #hud #camera::before{display:none}
+html.mobile #hud #camera svg{width:20px;height:20px}
+html.mobile #hud #sound{--glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6'/%3E%3C/svg%3E")}
+html.mobile #hud #sound[aria-pressed=true]{--glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14'/%3E%3C/svg%3E")}
+html.mobile #hud #lights{--glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M11 5a8 8 0 0 1 0 14zM8 6 2 4m6 7H2m6 5-6 2'/%3E%3C/svg%3E")}
+html.mobile #hud #pause{--glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M5 6h14M5 12h14M5 18h14'/%3E%3C/svg%3E")}
+html.mobile #hud .objective{top:calc(var(--hud-top) + 8px);right:var(--sr);left:auto;width:min(48vw,198px);padding:4px 7px;background:linear-gradient(90deg,#09121ee6,#09121e44);border-left:2px solid #32e7ff99}
+html.mobile #hud .objective .eyebrow{font-size:8px;letter-spacing:1px}
+html.mobile #hud .objective h2{font-size:19px;line-height:1.04;margin:2px 0}
+html.mobile #hud .objective p{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+html.mobile #hud.hud-focus .objective p{visibility:hidden}
+html.mobile #hud .hud-radar-stack{position:absolute;top:calc(var(--hud-top) + 8px);left:var(--sl);display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:calc(100vw - var(--sl) - var(--sr));pointer-events:none}
+html.mobile #hud .map{position:relative;inset:auto;width:var(--radar-w);padding:4px;clip-path:none;overflow:hidden;border:1px solid #678fa477;border-radius:15px;background:linear-gradient(150deg,#14273af2,#080f1cec);box-shadow:0 6px 20px #0005,inset 0 1px 0 #dbfaff16;transition:width .18s ease;pointer-events:auto}
+html.mobile #hud .radarframe{border:1px solid #405d7180;border-radius:11px;background:#0b1421}
+html.mobile #hud .radarframe canvas{width:100%;height:auto;aspect-ratio:3/2;image-rendering:auto;touch-action:manipulation}
+html.mobile #hud .radargrid{border-radius:11px;box-shadow:inset 0 0 14px #0004}
+html.mobile #hud .maplabel{padding:1px 2px 0;margin-top:3px;gap:3px;min-height:27px}
+html.mobile #hud .maplabel b{font-size:8px;letter-spacing:.35px;color:#c9e6f4;min-width:0}
+html.mobile #hud #maptoggle{padding:3px 6px;min-width:36px;min-height:27px;font-size:8px;letter-spacing:.2px;background:#182f42;border:1px solid #56748d88;border-radius:7px;color:#a6f1ff}
+html.mobile #hud #maptoggle[aria-pressed=true]{background:#32e7ff;color:#07121c;border-color:#32e7ff}
+html.mobile #hud .map.overview{width:min(72vw,330px,calc((100dvh - var(--hud-top) - var(--sb) - 48px)*1.5));z-index:7}
+html.mobile #hud .hud-radar-stack:has(.overview){z-index:8}
+html.mobile #hud #drivechatbutton{position:relative;inset:auto;min-height:32px;padding:5px 10px;background:var(--hud-surface);border:1px solid var(--hud-border);border-radius:9px;font-size:0;display:flex;gap:6px;align-items:center;pointer-events:auto}
+html.mobile #hud #drivechatbutton::before{content:"";width:13px;height:13px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M4 4h16v13H9l-5 4zM8 9h8m-8 4h5'/%3E%3C/svg%3E") center/contain no-repeat;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M4 4h16v13H9l-5 4zM8 9h8m-8 4h5'/%3E%3C/svg%3E") center/contain no-repeat}
+html.mobile #hud #drivechatbutton::after{content:"CHAT";font-size:9px;letter-spacing:.6px}
+html.mobile #hud #drivechatbutton[data-new=true]{color:var(--cyan);border-color:#32e7ff88}
+html.mobile #hud #chatfeed{position:relative;inset:auto;width:min(38vw,180px);max-height:46px;gap:3px;font-size:9px;overflow:hidden}
+html.mobile #hud #chatfeed div{padding:3px 6px;border-radius:5px;line-height:1.25;background:#07101bd1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+html.mobile #hud #chatfeed div:nth-last-child(n+3){display:none}
+html.mobile #hud.hud-focus #chatfeed div:nth-last-child(n+2){display:none}
+html.mobile #hud .hud-radar-stack:has(.overview) #chatfeed{display:none}
+html.mobile #hud #onlinepanel{top:calc(var(--hud-top) + 74px);right:var(--sr);width:min(44vw,180px);border-radius:11px;border:1px solid var(--hud-border);background:var(--hud-surface);box-shadow:0 5px 18px #0004;z-index:6}
+html.mobile #hud #onlinepanel:has(#onlinepaneltoggle[aria-expanded=true]){width:min(64vw,230px)}
+html.mobile #hud #onlinepaneltoggle{min-height:34px;padding:6px 9px;gap:7px;justify-content:flex-start;border:0;background:transparent;font-size:10px;letter-spacing:.4px}
+html.mobile #hud #onlinepaneltoggle span{font-size:0}
+html.mobile #hud #onlinepaneltoggle span::after{content:"ONLINE";font-size:10px}
+html.mobile #hud #onlinecount{margin-left:auto;font-size:11px}
+html.mobile #hud #onlinepaneltoggle::after{content:"";width:7px;height:7px;border-right:1.5px solid #a9c5d5;border-bottom:1.5px solid #a9c5d5;transform:rotate(45deg);margin:0 2px 3px}
+html.mobile #hud #onlinepaneltoggle[aria-expanded=true]::after{transform:rotate(225deg);margin:3px 2px 0}
+html.mobile #hud #onlinepanelbody{padding:5px 7px;border-top:1px solid #49627c55;max-height:min(38dvh,180px);overflow:auto;overscroll-behavior:contain}
+html.mobile #hud .onlinehint{display:none}
+html.mobile #hud #onlineempty{font-size:9px;padding:4px 2px}
+html.mobile #hud .online-player{min-height:34px;padding:4px 3px}
+html.mobile #hud #racecourse{min-height:34px;width:100%;font-size:16px!important;padding:4px 6px;border-radius:7px;text-overflow:ellipsis}
+html.mobile #hud #onlinerace{min-height:34px;font-size:9px;padding:5px;letter-spacing:.4px;margin:4px 0}
+html.mobile #hud #racestatus{font-size:9px;padding:2px}
+html.mobile #hud .telemetry{right:var(--sr);bottom:calc(var(--sb) + var(--pedal-h) + 8px);width:116px;padding:5px 8px;display:grid;grid-template-columns:1fr auto;align-items:end;column-gap:5px;row-gap:2px;background:var(--hud-surface);border:1px solid var(--hud-border);border-radius:12px;clip-path:none}
+html.mobile #hud .speed{grid-column:1;font-size:38px;justify-content:flex-start;gap:3px}
+html.mobile #hud .speed small{font-size:7px;letter-spacing:0}
+html.mobile #hud .gear{grid-column:2;grid-row:1;margin:0;font-size:0;align-self:start}
+html.mobile #hud .gear b{font-size:14px}
+html.mobile #hud .telemetry .label,html.mobile #hud .telemetry .bar,html.mobile #hud #driftscore{grid-column:1/-1}
+html.mobile #hud .telemetry .label{margin:2px 0 0;font-size:7px;letter-spacing:.6px}
+html.mobile #hud .telemetry .bar{height:4px;transform:none;border-radius:4px;background:#52607866}
+html.mobile #hud .telemetry .bar i{border-radius:4px}
+html.mobile #hud .telemetry .label:has(#rpmvalue){display:none}
+html.mobile #hud .telemetry .rpm{height:2px;opacity:.65;margin-top:1px}
+html.mobile #hud #driftscore{display:none;margin:1px 0;font-size:8px;text-align:right}
+html.mobile #hud.is-drifting #driftscore{display:block;color:#ff8ccc}
+html.mobile #hud #touch{left:var(--sl);right:var(--sr);bottom:var(--sb);gap:4px;display:flex;justify-content:space-between;align-items:end}
+html.mobile #hud #touch>div{gap:4px}
+html.mobile #hud #touch button{border-radius:13px;border:1px solid #7595af99;background:linear-gradient(155deg,#1c2a3de0,#0a1422d9);color:#eaf5ff;box-shadow:inset 0 1px 0 #d9eaff16;font-size:10px;letter-spacing:.25px;min-height:42px}
+html.mobile #hud #touch button.pressed{background:#17627d;color:white;border-color:#32e7ff;transform:scale(.94);box-shadow:0 0 12px #32e7ff44}
+html.mobile #hud #touch .touchsteer{grid-template-columns:repeat(2,clamp(42px,12vw,59px))}
+html.mobile #hud #touch .touchsteer button{height:64px;display:grid;place-items:center;font-size:0}
+html.mobile #hud #touch .touchsteer button::before{content:"";width:13px;height:13px;border-top:3px solid currentColor;border-left:3px solid currentColor;transform:translateX(3px) rotate(-45deg)}
+html.mobile #hud #touch .touchsteer button[data-key=ArrowRight]::before{transform:translateX(-3px) rotate(135deg)}
+html.mobile #hud #touch .touchactions{display:grid;grid-template-columns:repeat(2,clamp(40px,10.5vw,47px));align-self:end}
+html.mobile #hud #touch .touchactions button{height:42px;font-size:9px}
+html.mobile #hud #touch .touchpedals{grid-template-columns:repeat(2,clamp(43px,12vw,58px))}
+html.mobile #hud #touch .touchpedals button{height:var(--pedal-h);font-size:10px}
+html.mobile #hud #touch [data-key=ArrowUp]{background:linear-gradient(160deg,#1c6659de,#10392fd9);border-color:#6ee7c0a0}
+html.mobile #hud #touch [data-key=ArrowDown]{background:linear-gradient(160deg,#63354bd9,#351b2dd9);border-color:#f69bd7a0}
+html.mobile #hud #touch [data-key=ArrowUp].pressed,html.mobile #hud #touch [data-key=ArrowDown].pressed{background:#17627d;border-color:#32e7ff}
+html.mobile #hud #onlinetoasts{bottom:calc(var(--sb) + var(--pedal-h) + 100px);z-index:2;max-width:125px}
+html.mobile #hud #drivechat{z-index:12}
+@media (orientation:landscape) and (max-height:550px){
+ html.mobile #hud{--radar-w:clamp(102px,14vw,116px);--pedal-h:67px;--hud-top:calc(var(--st) + 38px)}
+ html.mobile #hud .brand{max-width:22vw}
+ html.mobile #hud .brand b{font-size:17px}
+ html.mobile #hud .objective{top:var(--st);left:calc(var(--sl) + 160px);right:auto;width:min(30vw,200px);padding:3px 6px}
+ html.mobile #hud .objective h2{font-size:17px}
+ html.mobile #hud .objective .eyebrow{font-size:8px}
+ html.mobile #hud .objective p{font-size:8px}
+ html.mobile #hud .topright button{width:38px;height:38px;min-height:38px}
+ html.mobile #hud .hud-radar-stack{top:calc(var(--hud-top) + 4px);gap:5px}
+ html.mobile #hud .map.overview{width:min(38vw,270px,calc((100dvh - var(--hud-top) - var(--sb) - 40px)*1.5))}
+ html.mobile #hud #onlinepanel{top:calc(var(--hud-top) + 4px);width:clamp(108px,17vw,144px)}
+ html.mobile #hud #onlinepanel:has(#onlinepaneltoggle[aria-expanded=true]){width:min(30vw,220px)}
+ html.mobile #hud #onlinepanelbody{max-height:min(38dvh,calc(100dvh - var(--hud-top) - var(--sb) - var(--pedal-h) - 106px));min-height:42px}
+ html.mobile #hud #chatfeed{width:min(23vw,160px);max-height:34px}
+ html.mobile #hud #drivechatbutton{min-height:30px}
+ html.mobile #hud .telemetry{width:112px}
+ html.mobile #hud .speed{font-size:35px}
+ html.mobile #hud #touch .touchsteer{grid-template-columns:repeat(2,54px)}
+ html.mobile #hud #touch .touchsteer button{height:60px}
+ html.mobile #hud #touch .touchactions{display:flex;gap:5px}
+ html.mobile #hud #touch .touchactions button{width:44px;height:43px}
+ html.mobile #hud #touch .touchpedals{grid-template-columns:repeat(2,56px)}
+ html.mobile #hud #nav,html.mobile #hud #friendnav,html.mobile #hud #impostorhud{top:calc(var(--hud-top) + 4px)}
+ html.mobile #hud #impostorhud{width:min(29vw,220px)}
+}
+@media (orientation:landscape) and (max-height:340px){
+ html.mobile #hud{--radar-w:96px;--pedal-h:56px;--hud-top:calc(var(--st) + 34px)}
+ html.mobile #hud .topright button{width:34px;height:34px;min-height:34px}
+ html.mobile #hud .maplabel{min-height:23px}
+ html.mobile #hud #maptoggle{min-height:23px}
+ html.mobile #hud #touch .touchsteer button{height:52px}
+ html.mobile #hud #chatfeed{max-height:28px}
+ html.mobile #hud #onlinepanelbody{max-height:clamp(42px,calc(100dvh - var(--hud-top) - var(--sb) - var(--pedal-h) - 95px),100px)}
+}
+@media (orientation:portrait) and (max-width:359px){
+ html.mobile #hud #touch .touchsteer{grid-template-columns:repeat(2,40px)}
+ html.mobile #hud #touch .touchactions{grid-template-columns:repeat(2,39px)}
+ html.mobile #hud #touch .touchpedals{grid-template-columns:repeat(2,41px)}
+}
+@media(prefers-reduced-motion:reduce){html.mobile #hud .map{transition:none}}
