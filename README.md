@@ -233,3 +233,6 @@ Deploy this repo as a Render web service using render.yaml (free instance, Frank
 
 ## v0.7.5 — Explicit multiplayer transport and invitations
 Lobby and driving HUD show P2P versus WebSocket relay. Empty server configuration is explicitly identified; P2P is experimental. Copy invite link includes the room and relay origin, prefilled for the guest to review before joining. No automatic connection on link open. A public HTTPS relay is still required for cross-network play when P2P fails.
+
+## v0.7.6 — Driving presentation
+Fixed-step 120 Hz physics retained; player position, chassis, steering and wheel spin are interpolated between simulation snapshots before rendering. Camera tracks interpolated translation, smoothing relative orbit only, with immediate obstacle contraction and damped recovery. Absolute render deadlines reduce dropped frames on high-refresh displays; auto resolution only reduces after sustained low FPS instead of oscillating. No model geometry changed. Visual verification still required.

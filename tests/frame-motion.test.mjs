@@ -1,0 +1,3 @@
+import assert from 'node:assert/strict';import {frameGate,mixAngle,mixPose,resolutionStep} from '../frame-motion.mjs';
+for(const hz of [60,75,120,144,165,240]){let next=null,n=0;for(let i=0;i<hz*10;i++){const g=frameGate(i*1000/hz,next,1000/60);if(g!==null){next=g;n++}}assert.ok(Math.abs(n-600)<=2,'frame pacing '+hz+': '+n)}
+assert.ok(Math.abs(mixAngle(3.1,-3.1,.5)-Math.PI)<.001);const a={x:0,y:0,z:0,pitch:0,roll:0,bodyPitch:0,bodyRoll:0,heave:0,heading:0},b={...a,x:10,heading:1};assert.equal(mixPose(a,b,.5,{}).x,5);assert.equal(resolutionStep(1.5,{fps:60,minRatio:1},30,1),1.5);assert.equal(resolutionStep(1.5,{fps:60,minRatio:1},30,2),1.4);console.log('Frame pacing and motion interpolation passed');

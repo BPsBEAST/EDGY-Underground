@@ -11,6 +11,7 @@ on:
       - 'chassis-physics.mjs'
       - 'external-cars.js'
       - 'game.js'
+      - 'frame-motion.mjs'
       - 'lobby.mjs'
       - 'relay-*.mjs'
       - 'package.json'
@@ -50,6 +51,7 @@ jobs:
           node tests/chassis-physics.test.mjs
           node tests/gt3-motion.test.mjs
           node tests/lobby.test.mjs
+          node tests/frame-motion.test.mjs
           node tests/relay.test.mjs
       - name: Install browser and matching Three.js
         run: |
