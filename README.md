@@ -239,3 +239,6 @@ Fixed-step 120 Hz physics retained; player position, chassis, steering and wheel
 
 ## v0.7.7 — Shared relay enabled
 The public game now defaults to the owner's deployed relay at https://edgy-underground-relay.onrender.com. All hosts and guests use this server; manual URLs and silent P2P fallback are removed from the game UI. Existing P2P codes must be recreated. The server may cold-start after inactivity. The standalone relay protocol and optional P2P module remain in the repository for testing. The configured public service must be verified over a real network.
+
+## v0.7.8 — Online player HUD
+HTML/CSS projected nameplates and distance up to 95 m, only while the real remote model is visible and within the camera frustum; unique roster-derived colors shared with directional minimap blips. Expanded regional map labels and edge arrows, compact session player list with car/location/distance, join/leave notifications, and click-to-track direct bearing (not road routing). DOM rows reused, list refresh at 4 Hz, nameplates only for up to three nearby peers. No server protocol changes. Labels are not occlusion-tested against buildings. Browser verification required.

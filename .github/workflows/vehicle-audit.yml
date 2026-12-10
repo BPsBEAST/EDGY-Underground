@@ -12,6 +12,7 @@ on:
       - 'external-cars.js'
       - 'game.js'
       - 'frame-motion.mjs'
+      - 'online-hud.mjs'
       - 'lobby.mjs'
       - 'relay-*.mjs'
       - 'package.json'
@@ -52,6 +53,7 @@ jobs:
           node tests/gt3-motion.test.mjs
           node tests/lobby.test.mjs
           node tests/frame-motion.test.mjs
+          node tests/online-hud.test.mjs
           node tests/relay.test.mjs
       - name: Install browser and matching Three.js
         run: |
