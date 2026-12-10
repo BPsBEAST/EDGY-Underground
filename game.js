@@ -338,7 +338,7 @@ function hud(){const speed=vel.length()*3.6;
 $('speed').textContent=String(Math.round(speed)).padStart(3,'0');$('gear').textContent=gear<0?'R':speed<1&&!throttleNow?'N':gear;$('nitro').style.width=nitro+'%';$('nitrotext').textContent=Math.round(nitro)+'%';$('rpm').style.width=clamp(engineRPM/7800*100,0,100)+'%';$('rpmvalue').textContent=Math.round(engineRPM/100)*100;drawMap()}
 function clearDrivePointers(){driveOrbit.drag=null;driveOrbit.pointers.clear();driveOrbit.pinch=0}
 function resetDriveOrbit(){driveOrbit.yaw=0;driveOrbit.pitch=0;driveOrbit.zoom=1;driveOrbit.lastMove=-Infinity;clearDrivePointers()}
-function selectCamera(n){view=clamp(Number(n)||0,0,3);resetDriveOrbit();cameraReady=false;$('camera').textContent=['CLOSE','CHASE','HIGH','HOOD'][view];$('menucamera').value=String(view);$('drivecamera').value=String(view);try{localStorage.setItem('edgy-camera',String(view))}catch{}}
+function selectCamera(n){view=clamp(Math.trunc(Number(n)||0),0,3);resetDriveOrbit();cameraReady=false;$('camera').textContent=['CLOSE','CHASE','HIGH','HOOD'][view];$('menucamera').value=String(view);$('drivecamera').value=String(view);try{localStorage.setItem('edgy-camera',String(view))}catch{}}
 function cycleCamera(){selectCamera((view+1)%4)}
 $('menucamera').onchange=e=>selectCamera(e.target.value);$('drivecamera').onchange=e=>selectCamera(e.target.value);try{selectCamera(localStorage.getItem('edgy-camera')||0)}catch{selectCamera(0)}
 const canvas=renderer.domElement;
@@ -464,7 +464,7 @@ function renderLobby(v){
 const invitation=new URLSearchParams(location.search);const invitedCode=invitation.get('room');if(invitedCode&&/^[A-HJ-NP-Z2-9]{8}$/.test(invitedCode))$('lobbyinput').value=invitedCode;
 const chatHistory=[];let chatRoom='',menuRosterKey='',chatNotice='';
 function paintChat(){for(const id of ['menuchatlog','drivechatlog']){const el=$(id);el.replaceChildren();if(!chatHistory.length){const empty=document.createElement('small');empty.textContent='No messages yet.';el.append(empty)}for(const m of chatHistory){const line=document.createElement('div'),name=document.createElement('b'),body=document.createElement('span');name.textContent=m.name+': ';name.style.color=onlineColors.get(m.sender)||'#69e5ff';body.textContent=m.text;line.append(name,body);el.append(line)}el.scrollTop=el.scrollHeight}}
-function receiveChat(m){if(chatHistory.some(x=>x.id===m.id))return;chatHistory.push(m);if(chatHistory.length>CHAT_HISTORY)chatHistory.shift();chatNotice='';paintChat();if(running&&onlineRun&&$('drivechat').hidden){$('drivechatbutton').textContent='CHAT · NEW'}}
+function receiveChat(m){if(chatHistory.some(x=>x.id===m.id))return;chatHistory.push(m);if(chatHistory.length>CHAT_HISTORY)chatHistory.shift();setChatNotice('');paintChat();if(running&&onlineRun&&$('drivechat').hidden){$('drivechatbutton').textContent='CHAT · NEW'}}
 function setChatNotice(s){chatNotice=s;for(const id of ['menuchatstatus','drivechatstatus'])$(id).textContent=s}
 const lobby=createRelayLobby({cars:carIds,getState:onlineState,onChange:renderLobby,onChat:receiveChat,onChatError:setChatNotice,url:RELAY_URL});
 function renderMenuSession(v){
@@ -494,7 +494,7 @@ $('lobbyinvite').onclick=async()=>{if(!lobby.view().connected)return;const u=new
 $('lobbydrive').onclick=()=>{if(!lobby.view().connected||startPending)return;closeLobbyPanel();start(false,true)};
 function makeTag(){const tag=document.createElement('div');tag.className='player-tag';tag.hidden=true;const name=document.createElement('b'),distance=document.createElement('small');tag.append(name,distance);$('playertags').append(tag);return {tag,name,distance}}
 function dropRemote(id){const remote=remoteCars.get(id);if(!remote)return;remote.loader.clear();scene.remove(remote.rig.g);remote.label.tag.remove();remoteCars.delete(id)}
-function hideOnlineHud(){$('drivechatbutton').hidden=true;$('drivechat').hidden=true;$('drivechatinput').blur();$('onlinepanel').hidden=true;$('playertags').hidden=true;$('onlinetoasts').hidden=true;$('friendnav').hidden=true;for(const row of sessionRows.values())row.el.remove();sessionRows.clear();$('onlinetoasts').replaceChildren();trackedPlayer=null}
+function hideOnlineHud(){$('drivechatbutton').hidden=true;$('drivechat').hidden=true;$('drivechatinput').blur();$('drivechatbutton').textContent='CHAT · T';$('onlinepanel').hidden=true;$('playertags').hidden=true;$('onlinetoasts').hidden=true;$('friendnav').hidden=true;for(const row of sessionRows.values())row.el.remove();sessionRows.clear();$('onlinetoasts').replaceChildren();trackedPlayer=null}
 function toastPlayer(p){const el=document.createElement('div');el.className='online-toast';el.textContent=p.name+(p.joined?' joined the session':' left the session');$('onlinetoasts').append(el);while($('onlinetoasts').children.length>3)$('onlinetoasts').firstElementChild.remove();setTimeout(()=>el.remove(),4000)}
 function refreshOnlineHud(v,force=false){
  const key=JSON.stringify(v.players.map(p=>p.id));

@@ -23,6 +23,6 @@ host.host('Host');await Promise.resolve();assert.ok(host.view().connected);
 guest.join('Guest',host.view().code);await Promise.resolve();assert.ok(guest.view().connected);assert.equal(host.view().players.length,2);
 host.tick();guest.tick();relay.tick();assert.equal(guest.view().players.find(p=>p.name==='Host').state.x,0);
 time+=100;hostState={...hostState,x:25};host.tick();relay.tick();assert.equal(guest.view().players.find(p=>p.name==='Host').state.x,25);
-assert.ok(host.view().chat&&guest.view().chat);assert.ok(host.sendChat('Hello'));assert.equal(receivedGuest.at(-1).text,'Hello');assert.equal(receivedHost.at(-1).name,'Host');assert.ok(!host.sendChat('Spam'));time+=800;assert.ok(guest.sendChat('  Hi  '));assert.equal(receivedHost.at(-1).text,'Hi');
+const receivedOther=[];const other=createRelayLobby({...options,getState:()=>hostState,onChat:m=>receivedOther.push(m)});other.host('Other');await Promise.resolve();assert.ok(other.view().connected);assert.ok(host.view().chat&&guest.view().chat);assert.ok(host.sendChat('Hello'));assert.equal(receivedGuest.at(-1).text,'Hello');assert.equal(receivedHost.at(-1).name,'Host');assert.ok(!host.sendChat('Spam'));time+=800;assert.ok(guest.sendChat('  Hi  '));assert.equal(receivedHost.at(-1).text,'Hi');assert.equal(receivedOther.length,0);assert.ok(other.sendChat('Private'));assert.equal(receivedGuest.length,2);other.leave();
 host.leave();assert.ok(!guest.view().connected);assert.equal(relay.stats().rooms,0);
 console.log('Relay host, join, state forwarding and disconnect passed');
