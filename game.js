@@ -1,20 +1,20 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {setupGarage} from './garage.js?v=072';
-import {createExternalCars,warmVehicleLoader} from './external-cars.js?v=070';
+import {createExternalCars,warmVehicleLoader} from './external-cars.js?v=083';
 import {CARS} from './career.js?v=053';
 import {stepLongitudinal,transmission} from './driving.js?v=070';
 import {DISTRICTS,districtAt,discoverAt,blockHeight,WORLD,RIVER,ROAD_X,ROAD_Z,BRIDGES,CITIES,cityAt,bridgeAt,worldBlocked} from './city-layout.mjs?v=061';
 import {STREETS,ROUNDABOUT,LANDMARKS,MEET,FUEL,MARKET,PLOTS,discoverStreet,surfaceHeight,gradeAt,regionalRoad,roadClearance,nearestRoad,segmentDistance} from './portugal-layout.mjs?v=070';
 import {buildPortugal} from './portugal-art.js?v=082';
-import {COURSE,gridPosition} from './online-race.mjs?v=080';
+import {COURSE,COURSES,courseFor,gridPosition} from './online-race.mjs?v=083';
 import {carBox,moveBox,clearOfCars,recoverCar,chooseSpawn} from './vehicle-contact.mjs?v=081';
 import {mobileDevice,renderProfile,TouchKeys} from './mobile.mjs?v=070';
 import {wheelSteer,wheelTravel,advanceSpin,damp} from './vehicle-motion.mjs?v=066';
-import {tireDynamics,springStep,chassisTargets,wheelSuspension,footprint,footprintBlocked,sweepMove,createCollisionIndex} from './chassis-physics.mjs?v=070';
+import {tireDynamics,springStep,chassisTargets,wheelSuspension,footprint,footprintBlocked,sweepMove,createCollisionIndex} from './chassis-physics.mjs?v=083';
 import {cameraPreset,orbitOffset} from './gt3-motion.mjs?v=068';
 import {frameGate,mixAngle,mixPose,resolutionStep} from './frame-motion.mjs?v=076';
 import {onlineVehicle} from './lobby.mjs?v=073';
-import {createRelayLobby} from './relay-client.mjs?v=082';
+import {createRelayLobby} from './relay-client.mjs?v=083';
 import {CHAT_HISTORY,recenterOrbit} from './session-chat.mjs?v=079';
 import {RELAY_URL} from './relay-config.mjs?v=077';
 import {playerColors,rosterChanges,distanceLabel,canShowTag,markerAngle} from './online-hud.mjs?v=078';
@@ -95,7 +95,7 @@ const collisionBodies=colliders.map(b=>({...b,margin:b.w>5&&b.d>5?1.25:0}));cons
 for(let i=0;i<12;i++)box(scene,i%2?dark:white,.8,.026,1.5,1,.032,111.75+i*1.5);
 // The map and its signs/lighting are static. Keep their already computed world matrices.
 scene.updateMatrixWorld(true);for(const root of scene.children)root.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false});
-const route=COURSE.map(([x,z])=>new T.Vector2(x,z));
+let route=COURSE.map(([x,z])=>new T.Vector2(x,z));
 const checkpoint=new T.Group();const ring=new T.Mesh(new T.TorusGeometry(5.8,.12,8,48),neonC);ring.position.y=5.8;checkpoint.add(ring);for(const x of [-7,7])box(checkpoint,neonC,.23,5.8,.23,x,2.9,0);scene.add(checkpoint);checkpoint.visible=false;
 // Lofted original coupe: cross sections describe a tapered, sculpted body.
 // Imported vehicles only. The rig contains effects and transform groups, never a placeholder car.
@@ -164,13 +164,13 @@ async function start(isRace,online=false){
  }catch(e){if(token===startGeneration)status.textContent='MODEL COULD NOT LOAD. TRY AGAIN.';console.warn(e)}
  finally{if(token===startGeneration){startPending=false;for(const id of ['play','race','garageopen','testmode','lobbyopen'])$(id).disabled=false}}
 }
-function launch(isRace){reset();discoveryMessage='';discoveryUntil=0;lastDistrict='';acc=0;player.beams.visible=headlights;mode=isRace?'race':'free';running=true;race=isRace?{idx:1,elapsed:0,count:3,finished:false,place:1}:null;for(let i=0;i<bots.length;i++){const b=bots[i];b.p.set(-8-i*7,120+(i%2?4:-4));b.idx=1;b.h=Math.PI/2;b.finish=null;b.speed=0;resetChassis(b);b.g.visible=isRace;b.beams.visible=isRace;fitCarGround(b,b.p,b.h)}
+function launch(isRace){route=COURSE.map(([x,z])=>new T.Vector2(x,z));reset();discoveryMessage='';discoveryUntil=0;lastDistrict='';acc=0;player.beams.visible=headlights;mode=isRace?'race':'free';running=true;race=isRace?{idx:1,elapsed:0,count:3,finished:false,place:1}:null;for(let i=0;i<bots.length;i++){const b=bots[i];b.p.set(-8-i*7,120+(i%2?4:-4));b.idx=1;b.h=Math.PI/2;b.finish=null;b.speed=0;resetChassis(b);b.g.visible=isRace;b.beams.visible=isRace;fitCarGround(b,b.p,b.h)}
  updateCheckpoint();$('menu').hidden=true;$('hud').hidden=false;$('mode').textContent=isRace?'MIDNIGHT CIRCUIT':onlineRun?'ONLINE FREE ROAM':'FREE ROAM';$('touchrace').hidden=onlineRun;$('onlinepanel').hidden=!onlineRun;$('playertags').hidden=!onlineRun;$('onlinetoasts').hidden=!onlineRun;$('drivechatbutton').hidden=!onlineRun;if(onlineRun)refreshOnlineHud(lobby.view(),true);$('objective').textContent=isRace?'Checkpoint 1 / 8':'Own the night.';$('raceinfo').textContent=isRace?'Get ready.':'Explore the city or press R to race.';$('countdown').textContent=isRace?'3':'';camera.position.set(-6,2.1,120);updateCameraButton();if(onlineRun){onlineRaceId='';onlineRaceState=null;lastRacePacket=null}keys.clear()}
 function menu(){if(startPending)return;if(onlineRun){onlineRun=false;clearRemoteCars();hideOnlineHud()}if(garageOpen){garage.close();return}running=false;boosting=false;player.beams.visible=false;bots.forEach(b=>b.g.visible=false);player.flames.visible=false;keys.clear();clearTouch();$('menu').hidden=false;$('hud').hidden=true;showBest()}
 $('play').onclick=()=>start(false);$('race').onclick=()=>start(true);$('pause').onclick=menu;$('camera').onclick=cycleCamera;
 let headlights=true;function toggleLights(){headlights=!headlights;player.beams.visible=running&&headlights;$('lights').setAttribute('aria-pressed',String(headlights));$('lights').textContent=headlights?'LIGHTS ON':'LIGHTS OFF'}
 $('lights').onclick=toggleLights;
-function onKey(e,down){if(!down)keys.delete(e.code);if(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLSelectElement)return;if(down&&running&&onlineRun&&e.code==='KeyT'){e.preventDefault();if(!e.repeat)openDriveChat();return}if(!$('drivechat').hidden&&running&&onlineRun){if(down&&e.code==='Escape')$('drivechatclose').click();return}if(!$('lobby').hidden){if(down&&e.code==='Escape')closeLobbyPanel();return}const k=e.code;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Backspace'].includes(k))e.preventDefault();if(down){keys.add(k);if(e.repeat)return;if(k==='Escape'){menu();return}if(k==='KeyM'&&running){toggleRadar();return}if(k==='KeyR'&&running){if(onlineRun)requestOnlineRace();else start(true)}if(k==='KeyC')cycleCamera();if(k==='KeyV'&&running)resetDriveOrbit();if(k==='KeyL'&&running)toggleLights();if(k==='Backspace'&&running&&!onlineRaceState){if(mode==='race')start(true);else reset()}}else keys.delete(k)}
+function onKey(e,down){if(!down)keys.delete(e.code);if(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLSelectElement)return;if(down&&running&&onlineRun&&e.code==='KeyT'){e.preventDefault();if(!e.repeat)openDriveChat();return}if(!$('drivechat').hidden&&running&&onlineRun){if(down&&e.code==='Escape')$('drivechatclose').click();return}if(!$('lobby').hidden){if(down&&e.code==='Escape')closeLobbyPanel();return}const k=e.code;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Backspace'].includes(k))e.preventDefault();if(down){keys.add(k);if(e.repeat)return;if(k==='Escape'){menu();return}if(k==='KeyM'&&running){toggleRadar();return}if(k==='KeyR'&&running){if(onlineRun)requestOnlineRace();else start(true);return}if(k==='KeyC')cycleCamera();if(k==='KeyV'&&running)resetDriveOrbit();if(k==='KeyL'&&running)toggleLights();if(k==='Backspace'&&running&&!onlineRaceState){if(mode==='race')start(true);else reset()}}else keys.delete(k)}
 addEventListener('keydown',e=>onKey(e,true));addEventListener('keyup',e=>onKey(e,false));addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)menu()});
 const touchButtons=[...document.querySelectorAll('[data-key]')];function syncTouch(){for(const b of touchButtons)b.classList.toggle('pressed',touchKeys.has(b.dataset.key))}
 function clearTouch(){touchKeys.clear();syncTouch()}
@@ -191,7 +191,7 @@ function groundGrip(x,z){
  surfaceX=x;surfaceZ=z;
  const clearance=roadClearance(x,z);
  const paved=serviceAccess.some(({p,road})=>Math.abs(p.x-x)<p.w/2+1&&Math.abs(p.z-z)<p.d/2+1||segmentDistance(x,z,[p.x,p.z],road)<3);
- surfaceGrip=paved||clearance<.35?1:clearance<2?.83:.57;return surfaceGrip;
+ surfaceGrip=paved||clearance<.35?1:clearance<2?.96:.88;return surfaceGrip;
 }
 function updateChassis(rig,p,h,ax,ay,type,dt){
  const c=rig.chassis,t=chassisTargets(ax,ay,type);
@@ -326,7 +326,7 @@ function drawMap(){
  if(testingMode){radarCanvas.dataset.playerX=x.toFixed(2);radarCanvas.dataset.playerY=y.toFixed(2);radarCanvas.dataset.scale=v.scale.toFixed(4);radarCanvas.dataset.worldX=pos.x.toFixed(2);radarCanvas.dataset.worldZ=pos.y.toFixed(2)}
 }
 function hud(){const speed=vel.length()*3.6;
- if(race&&!race.finished&&race.count<=0){$('objective').textContent='Checkpoint '+race.idx+' / 8';$('raceinfo').textContent='P'+race.place+' / '+(onlineRun?onlineRaceState?.entries.length||1:4)+' · '+format(race.elapsed)}
+ if(race&&!race.finished&&race.count<=0){$('objective').textContent='Checkpoint '+race.idx+' / '+(route.length-1);$('raceinfo').textContent='P'+race.place+' / '+(onlineRun?onlineRaceState?.entries.length||1:4)+' · '+format(race.elapsed)}
  const district=districtAt(pos.x,pos.y),city=cityAt(pos.x),bridge=bridgeAt(pos.x,pos.y),location=bridge?bridge.name:city?.name||RIVER.name;
  const mapLocation=bridge?bridge.name:district?.name||location;if(mapLocation!==lastDistrict){lastDistrict=mapLocation;$('districtname').textContent=mapLocation.toUpperCase()}
  if(mode==='free'){
@@ -524,19 +524,19 @@ function updatePlayerTags(){
 }
 $('onlinepaneltoggle').onclick=()=>{const open=$('onlinepaneltoggle').getAttribute('aria-expanded')==='true';$('onlinepaneltoggle').setAttribute('aria-expanded',String(!open));$('onlinepanelbody').hidden=open};
 function clearRemoteCars(){for(const id of remoteCars.keys())dropRemote(id);onlineContacts=[]}
-function requestOnlineRace(){const v=lobby.view();if(!onlineRun||!v.challenges||$('onlinerace').disabled)return;if(!lobby.startRace())$('racestatus').textContent='Unable to send challenge';else $('racestatus').textContent='Sending challenge…'}
+function requestOnlineRace(){const v=lobby.view();if(!onlineRun)return;$('onlinepanelbody').hidden=false;$('onlinepaneltoggle').setAttribute('aria-expanded','true');let reason='';if(!v.challenges)reason='Server update required · reconnect after Render deploy';else if(v.invite)reason='A challenge is already pending';else if(v.race&&v.race.phase!=='finished')reason='Finish the current race first';else if(v.players.filter(p=>p.state?.driving).length<2)reason='At least 2 drivers must be inside the map';if(reason){$('racestatus').textContent=reason;return}if(!lobby.startRace($('racecourse').value))$('racestatus').textContent='Unable to send challenge';else $('racestatus').textContent='Sending challenge…'}
 $('onlinerace').onclick=requestOnlineRace;
 $('raceaccept').onclick=()=>lobby.answerRace(true);$('racedecline').onclick=()=>lobby.answerRace(false);$('racecancel').onclick=()=>lobby.cancelRace();
-function renderRaceInvite(v){const invite=v.invite,entry=invite?.answers.find(a=>a.id===v.localId),panel=$('raceinvite');panel.hidden=!onlineRun||!entry;if(panel.hidden)return;const initiator=invite.creator===v.localId,who=v.players.find(p=>p.id===invite.creator)?.name||'Driver';$('raceinvitetitle').textContent=initiator?'YOUR RACE CHALLENGE':who+' challenges you';$('raceinvitedetail').textContent='Cavalum Circuit · 8 checkpoints · '+Math.ceil(invite.remaining/1000)+'s';$('raceinviteprogress').textContent=invite.answers.map(a=>(v.players.find(p=>p.id===a.id)?.name||'Driver')+' · '+a.status.toUpperCase()).join(' / ');$('raceaccept').hidden=initiator||entry.status!=='pending';$('racedecline').hidden=initiator||entry.status!=='pending';$('racecancel').hidden=!initiator;}
+function renderRaceInvite(v){const invite=v.invite,entry=invite?.answers.find(a=>a.id===v.localId),panel=$('raceinvite');panel.hidden=!onlineRun||!entry;if(panel.hidden)return;const initiator=invite.creator===v.localId,who=v.players.find(p=>p.id===invite.creator)?.name||'Driver';$('raceinvitetitle').textContent=initiator?'YOUR RACE CHALLENGE':who+' challenges you';$('raceinvitedetail').textContent=courseFor(invite.course).name+' · '+(courseFor(invite.course).points.length-1)+' checkpoints · '+Math.ceil(invite.remaining/1000)+'s';$('raceinviteprogress').textContent=invite.answers.map(a=>(v.players.find(p=>p.id===a.id)?.name||'Driver')+' · '+a.status.toUpperCase()).join(' / ');$('raceaccept').hidden=initiator||entry.status!=='pending';$('racedecline').hidden=initiator||entry.status!=='pending';$('racecancel').hidden=!initiator;}
 function syncOnlineRace(v){
- $('onlinerace').hidden=!onlineRun;$('onlinerace').disabled=!v.challenges||!!v.invite||!!v.race&&v.race.phase!=='finished'||v.players.filter(p=>p.state?.driving).length<2; $('onlinerace').title=!v.challenges?'Server update required':'Challenge players in this session';renderRaceInvite(v);
+ $('onlinerace').hidden=!onlineRun;$('onlinerace').disabled=false;$('racecourse').disabled=!!v.invite||!!v.race&&v.race.phase!=='finished'; $('onlinerace').title=!v.challenges?'Server update required':'Challenge players in this session';renderRaceInvite(v);
  const net=v.race,entry=net?.entries.find(e=>e.id===v.localId);if(!net||!entry||!onlineRun||net===lastRacePacket)return;lastRacePacket=net;
- if(onlineRaceId!==net.id){if(net.phase!=='countdown')return;onlineRaceId=net.id;reset();const g=gridPosition(entry.grid);pos.set(g.x,g.z);heading=g.h;fitCarGround(player,pos,heading);resetPresentation();acc=0;mode='online-race';race={idx:entry.idx,count:5,elapsed:0,finished:false,place:1};$('mode').textContent='CAVALUM ONLINE CIRCUIT';$('objective').textContent='GET READY';$('raceinfo').textContent='8 checkpoints · '+net.entries.length+' drivers';updateCheckpoint()}
+ if(onlineRaceId!==net.id){if(net.phase!=='countdown')return;onlineRaceId=net.id;reset();const selected=courseFor(net.course);route=selected.points.map(([x,z])=>new T.Vector2(x,z));const g=gridPosition(entry.grid,net.course);pos.set(g.x,g.z);heading=g.h;fitCarGround(player,pos,heading);resetPresentation();acc=0;mode='online-race';race={idx:entry.idx,count:5,elapsed:0,finished:false,place:1};$('mode').textContent=selected.name.toUpperCase();$('objective').textContent='GET READY';$('raceinfo').textContent=(route.length-1)+' checkpoints · '+net.entries.length+' drivers';updateCheckpoint()}
  if(!race||onlineRaceId!==net.id)return;onlineRaceState=net;
  const changed=race.idx!==entry.idx;race.idx=entry.idx;race.elapsed=(entry.finish??net.elapsed)/1000;race.count=net.phase==='countdown'?Math.max(.001,net.remaining/1000):0;
  const sorted=[...net.entries].sort((a,b)=>(a.dnf-b.dnf)||((a.finish??Infinity)-(b.finish??Infinity))||b.idx-a.idx);race.place=sorted.findIndex(e=>e.id===v.localId)+1;
  if(net.phase==='countdown')$('countdown').textContent=String(Math.max(1,Math.ceil(race.count)));else $('countdown').textContent='';
- if(entry.finish!==null||entry.dnf||net.phase==='finished'){race.finished=true;checkpoint.visible=false;$('objective').textContent=entry.dnf||entry.finish===null?'RACE ENDED · DNF':'FINISH · P'+race.place;$('raceinfo').textContent=entry.finish!==null?format(entry.finish/1000)+' · ONLINE RESULT':'Return to free roam';$('racestatus').textContent=net.entries.map(e=>{const p=v.players.find(p=>p.id===e.id);return (p?.name||'Driver')+' '+(e.finish!==null?format(e.finish/1000):e.dnf?'DNF':e.idx+'/8')}).join(' · ');if(net.phase==='finished')onlineRaceState=null}else if(changed)updateCheckpoint();
+ if(entry.finish!==null||entry.dnf||net.phase==='finished'){race.finished=true;checkpoint.visible=false;$('objective').textContent=entry.dnf||entry.finish===null?'RACE ENDED · DNF':'FINISH · P'+race.place;$('raceinfo').textContent=entry.finish!==null?format(entry.finish/1000)+' · ONLINE RESULT':'Return to free roam';$('racestatus').textContent=net.entries.map(e=>{const p=v.players.find(p=>p.id===e.id);return (p?.name||'Driver')+' '+(e.finish!==null?format(e.finish/1000):e.dnf?'DNF':e.idx+'/'+(route.length-1))}).join(' · ');if(net.phase==='finished')onlineRaceState=null}else if(changed)updateCheckpoint();
 }
 function updateOnline(dt){
  if(!onlineRun)return;const v=lobby.view();if(!v.connected)return;refreshOnlineHud(v);updateFriendNav();

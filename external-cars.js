@@ -1,5 +1,5 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {identifyWheels} from './vehicle-rig.js?v=068';
+import {identifyWheels} from './vehicle-rig.js?v=083';
 const manifestUrl=new URL('./assets/cars/manifest.json?v=052',import.meta.url);
 let manifestPromise,loaderPromise;
 function manifest(){return manifestPromise??=fetch(manifestUrl,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Manifest unavailable');return r.json()}).catch(e=>{manifestPromise=null;throw e})}

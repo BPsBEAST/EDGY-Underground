@@ -18,7 +18,7 @@ export function createRelayLobby({cars,getState,onChange=()=>{},onChat=()=>{},on
     if(m.type==='chat'&&connected&&chat&&typeof m.id==='string'&&typeof m.sender==='string'&&cleanChat(m.text)){onChat({id:m.id,sender:m.sender,name:cleanName(m.name),text:cleanChat(m.text)});return}
     if(m.type==='race-error'){onRaceError(String(m.reason||'Race unavailable'));return}
     if(m.type==='chat-error'){onChatError(String(m.reason||'Message not sent'));return}
-    if(m.type==='roster'&&connected&&Array.isArray(m.players)&&m.players.length<=MAX_PLAYERS){players=m.players.filter(p=>p&&typeof p.id==='string').map(p=>({id:p.id,name:cleanName(p.name),state:cleanState(p.state,cars)}));race=racing&&m.race&&Array.isArray(m.race.entries)?m.race:null;invite=challenges&&m.invite&&Array.isArray(m.invite.answers)?m.invite:null;if(m.chat===true&&!chat){chat=true;notify()}}
+    if(m.type==='roster'&&connected&&Array.isArray(m.players)&&m.players.length<=MAX_PLAYERS){players=m.players.filter(p=>p&&typeof p.id==='string').map(p=>({id:p.id,name:cleanName(p.name),state:cleanState(p.state,cars)}));race=racing&&m.race&&Array.isArray(m.race.entries)?m.race:null;invite=challenges&&m.invite&&Array.isArray(m.invite.answers)?m.invite:null;if(m.chat===true)chat=true;if(m.challenges===true)challenges=true;}
    };
    ws.onclose=()=>{if(e===epoch)leave(connected?'Relay disconnected. Rejoin to reconnect.':'Could not reach the shared server. It may be waking up. Retry.')};
    ws.onerror=()=>{if(e===epoch){status='Relay connection error · check server URL or retry';notify()}};
@@ -26,5 +26,5 @@ export function createRelayLobby({cars,getState,onChange=()=>{},onChat=()=>{},on
  }
  function tick(){if(!connected||now()-lastSend<100)return;lastSend=now();const state=cleanState(getState(),cars);if(state)send({type:'state',state})}
  function sendChat(value){const text=cleanChat(value);if(!connected||!chat||!text||now()-lastChat<750)return false;if(!send({type:'chat',text}))return false;lastChat=now();return true}
- return {host:n=>start('host',n),join:(n,c)=>start('guest',n,c),view,leave,tick,sendChat,startRace:()=>connected&&challenges&&send({type:'race-invite'}),answerRace:accept=>connected&&challenges&&!!invite&&send({type:'race-answer',id:invite.id,accept}),cancelRace:()=>connected&&!!invite&&send({type:'race-cancel',id:invite.id})};
+ return {host:n=>start('host',n),join:(n,c)=>start('guest',n,c),view,leave,tick,sendChat,startRace:course=>connected&&challenges&&send({type:'race-invite',course}),answerRace:accept=>connected&&challenges&&!!invite&&send({type:'race-answer',id:invite.id,accept}),cancelRace:()=>connected&&!!invite&&send({type:'race-cancel',id:invite.id})};
 }

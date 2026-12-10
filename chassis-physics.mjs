@@ -11,7 +11,7 @@ export function tireDynamics({type,grip=10,speed=0,slip=0,steer=0,throttle=0,bra
  const yaw=steer*1.72*clamp(v/5,0,1)*Math.sign(speed||1)*steerScale*mu**.45*(handbrake?1.38+p.oversteer:1+p.oversteer*power);
  const lateralRate=(handbrake?p.driftGrip:grip*(1-p.oversteer*power*.85)) *mu*(brake?p.brakeGrip:1);
  const driveLimit=clamp(mu*p.powerGrip*(1-.23*power)*(1+.12*(tire-1)),.27,1.12);
- return {yaw,lateralRate,driveLimit,drag:mu<.85?(1-mu)*1.1:0};
+ return {yaw,lateralRate,driveLimit,drag:(1-mu)*.20};
 }
 export function springStep(value,velocity,target,dt,frequency=4,damping=.86){
  const w=2*Math.PI*frequency,step=Math.min(.025,Math.max(0,dt));

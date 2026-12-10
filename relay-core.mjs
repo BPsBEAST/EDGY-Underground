@@ -1,7 +1,7 @@
 import {MAX_PLAYERS,PROTOCOL,validCode,normalizeCode,cleanName,cleanState} from './lobby.mjs';
 import {CARS} from './career.js';
 import {cleanChat} from './session-chat.mjs';
-import {createRace,racePhase,raceSnapshot,updateRaceProgress} from './online-race.mjs';
+import {COURSES,createRace,racePhase,raceSnapshot,updateRaceProgress} from './online-race.mjs';
 import {makeInvite,answerInvite,inviteResult,inviteSnapshot} from './race-invite.mjs';
 import {randomBytes,randomUUID} from 'node:crypto';
 const cars=new Set(CARS.map(c=>c.id)),alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -9,7 +9,7 @@ export function createRelay({now=Date.now,limit=250}={}){
  const rooms=new Map(),clients=new Map();
  function send(c,m){try{if(c.socket.readyState===1&&c.socket.bufferedAmount<65536)c.socket.send(JSON.stringify({v:PROTOCOL,...m}))}catch{}}
  function roster(room){const players=[...room.members].map(c=>({id:c.id,name:c.name,state:c.state}));for(const c of room.members)send(c,{type:'roster',code:room.code,host:room.host.id,players,race:raceSnapshot(room.race,now()),invite:inviteSnapshot(room.invite,now()),chat:true,challenges:true})}
- function resolveInvite(room){if(!room.invite)return;const ids=inviteResult(room.invite,[...room.members].filter(p=>p.state?.driving).map(p=>p.id),now());if(ids===null)return;room.invite=null;if(ids.length>=2)room.race=createRace(ids,now(),randomUUID());else for(const c of room.members)send(c,{type:'race-error',reason:'Challenge ended · fewer than two accepted drivers'})}
+ function resolveInvite(room){if(!room.invite)return;const ids=inviteResult(room.invite,[...room.members].filter(p=>p.state?.driving).map(p=>p.id),now());if(ids===null)return;const course=room.invite.course;room.invite=null;if(ids.length>=2)room.race=createRace(ids,now(),randomUUID(),course);else for(const c of room.members)send(c,{type:'race-error',reason:'Challenge ended · fewer than two accepted drivers'})}
  function leave(c){const room=c.room;if(!room)return;c.room=null;room.members.delete(c);const entry=room.race?.entries.find(e=>e.id===c.id);if(entry&&entry.finish===null)entry.dnf=true;if(room.host===c){rooms.delete(room.code);for(const m of room.members){m.room=null;send(m,{type:'closed',reason:'Host left the lobby'})}room.members.clear()}else{resolveInvite(room);roster(room)}}
  function attach(socket){
   if(clients.size>=limit){socket.close(1013,'Server busy');return}
@@ -25,7 +25,7 @@ export function createRelay({now=Date.now,limit=250}={}){
    }
    if(m.type==='leave'){leave(c);return}
    if(m.type==='race-start'){send(c,{type:'race-error',reason:'Update game to send race challenges'});return}
-   if(m.type==='race-invite'&&c.room){const room=c.room,drivers=[...room.members].filter(p=>p.state?.driving).map(p=>p.id);if(!drivers.includes(c.id)||drivers.length<2||room.invite||room.race&&racePhase(room.race,now())!=='finished'){send(c,{type:'race-error',reason:'At least 2 drivers · no active race or challenge'});return}room.invite=makeInvite(randomUUID(),c.id,drivers,now());roster(room);return}
+   if(m.type==='race-invite'&&c.room){const room=c.room,drivers=[...room.members].filter(p=>p.state?.driving).map(p=>p.id);if(!drivers.includes(c.id)||drivers.length<2||room.invite||room.race&&racePhase(room.race,now())!=='finished'){send(c,{type:'race-error',reason:'At least 2 drivers · no active race or challenge'});return}const course=Object.hasOwn(COURSES,m.course)?m.course:'centre';room.invite=makeInvite(randomUUID(),c.id,drivers,now(),course);roster(room);return}
    if(m.type==='race-answer'&&c.room){const room=c.room;if(!room.invite||m.id!==room.invite.id||now()>=room.invite.expires||typeof m.accept!=='boolean'||!c.state?.driving)return;if(answerInvite(room.invite,c.id,m.accept)){resolveInvite(room);roster(room)}return}
    if(m.type==='race-cancel'&&c.room?.invite?.creator===c.id&&m.id===c.room.invite.id){c.room.invite=null;for(const p of c.room.members)send(p,{type:'race-error',reason:'Challenge cancelled'});roster(c.room);return}
    if(m.type==='chat'&&c.room){const text=cleanChat(m.text);if(!text||now()-c.lastChat<700){send(c,{type:'chat-error',reason:'Slow down or enter a message.'});return}c.lastChat=now();const msg={type:'chat',id:randomUUID(),sender:c.id,name:c.name,text};for(const member of c.room.members)send(member,msg);return}

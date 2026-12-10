@@ -21,7 +21,7 @@ try{
  await host.wait(m=>m.type==='roster'&&m.players.some(p=>p.id===joined.id&&p.state?.x===10));
  host.send({type:'chat',text:'Smoke chat'});await guest.wait(m=>m.type==='chat'&&m.text==='Smoke chat'&&m.sender===welcome.id);
  host.send({type:'state',state:{car:'s13',x:0,z:120,h:0,color:16777215,driving:true}});await guest.wait(m=>m.type==='roster'&&m.players.some(p=>p.id===welcome.id&&p.state?.driving));
- guest.send({type:'race-invite'});const invitation=await host.wait(m=>m.type==='roster'&&m.invite?.creator===joined.id);host.send({type:'race-answer',id:invitation.invite.id,accept:true});await guest.wait(m=>m.type==='roster'&&m.race?.phase==='countdown'&&m.race.entries.length===2);
+ guest.send({type:'race-invite',course:'cavalum'});const invitation=await host.wait(m=>m.type==='roster'&&m.invite?.creator===joined.id&&m.invite.course==='cavalum');host.send({type:'race-answer',id:invitation.invite.id,accept:true});await guest.wait(m=>m.type==='roster'&&m.race?.phase==='countdown'&&m.race.course==='cavalum'&&m.race.entries.length===2);
  host.send({type:'leave'});await guest.wait(m=>m.type==='closed');
  console.log('Live WSS smoke passed: create, join, relay state, close.');
 }finally{for(const socket of sockets)socket.terminate()}

@@ -42,7 +42,7 @@ export function identifyWheels(root,length,width,id){
  const layout=WHEEL_LAYOUTS[id];
  root.updateMatrixWorld(true);
  let hasSkin=false;root.traverse(o=>{if(o.isSkinnedMesh||o.isBone)hasSkin=true});if(hasSkin)return [];
- if(id==='gt3rs')return rigGT3(root,length,width);
+ if(id==='gt3rs'||id==='e46')return rigMergedWheels(root,length,width,id);
  const plan=[];
  if(!layout)return identifyNamedWheels(root,length,width);
  for(const spec of layout){
@@ -110,7 +110,8 @@ function mountWheels(root,all){
  });
 }
 
-// Specific to the inspected GT3 RS GLB (revision 3bd58c680a20).
+// Inspected merged GLBs: GT3 RS 3bd58c680a20 and E46 5223aaaba823.
+// E46: 4 rubber tires, 4 metal rims (3+1 meshes), rotating discs and inner tire faces; fixed brake_disc1.
 // Tire1Mtl contains 4 tires; Paint1Mtl contains 4 individual rims;
 // Wheel01lf0161Mtl and Trim1Mtl are merged rotating rim details.
 // Caliper and hub materials follow steering/suspension but never spin.
@@ -129,9 +130,10 @@ function compactGeometry(geometry,indices){
  }
  g.setIndex(remap);g.computeBoundingBox();g.computeBoundingSphere();return g;
 }
-function rigGT3(root,length,width){
- const selected=[];root.traverse(o=>{if(o.isMesh&&!Array.isArray(o.material)&&(GT3_SPIN.has(o.material?.name)||GT3_STEER.has(o.material?.name)))selected.push(o)});
- if(selected.filter(o=>o.material.name==='Tire1Mtl').length!==1||selected.filter(o=>o.material.name==='Paint1Mtl').length!==4||!['Wheel01lf0161Mtl','Trim1Mtl','Caliperlf0011Mtl','Caliperlf0021Mtl','Paint2Mtl','Hub1Mtl'].every(n=>selected.some(o=>o.material.name===n)))return [];
+function rigMergedWheels(root,length,width,id){
+ const e46=id==='e46',spinMaterials=e46?new Set(['rubber.001','wheel_metal.002','brake_disc','nothing.']):GT3_SPIN,steerMaterials=e46?new Set(['brake_disc1']):GT3_STEER,tireMaterial=e46?'rubber.001':'Tire1Mtl';
+ const selected=[];root.traverse(o=>{if(o.isMesh&&!Array.isArray(o.material)&&(spinMaterials.has(o.material?.name)||steerMaterials.has(o.material?.name)))selected.push(o)});
+ if(e46){if(selected.length!==6||selected.filter(o=>o.material.name==='wheel_metal.002').length!==2||![...spinMaterials,...steerMaterials].every(n=>selected.some(o=>o.material.name===n)))return []}else if(selected.filter(o=>o.material.name==='Tire1Mtl').length!==1||selected.filter(o=>o.material.name==='Paint1Mtl').length!==4||!['Wheel01lf0161Mtl','Trim1Mtl','Caliperlf0011Mtl','Caliperlf0021Mtl','Paint2Mtl','Hub1Mtl'].every(n=>selected.some(o=>o.material.name===n)))return [];
  const plans=Object.fromEntries(SLOTS.map(slot=>[slot,{slot,spin:[],steer:[],tire:null}]));
  const staged=[],vector=new T.Vector3();
  function reject(){for(const part of staged)part.mesh.geometry.dispose();return []}
@@ -149,13 +151,13 @@ function rigGT3(root,length,width){
    for(let i=0;i<pp.count;i++)b.expandByPoint(vector.fromBufferAttribute(pp,i).applyMatrix4(o.matrixWorld));
    const c=b.getCenter(new T.Vector3()),s=b.getSize(new T.Vector3());
    staged.push({source:o,mesh:part,c,s,slot,material:o.material.name});
-   const plan=plans[slot];(GT3_SPIN.has(o.material.name)?plan.spin:plan.steer).push(part);
-   if(o.material.name==='Tire1Mtl'){if(plan.tire)return reject();plan.tire={c,s}}
+   const plan=plans[slot];(spinMaterials.has(o.material.name)?plan.spin:plan.steer).push(part);
+   if(o.material.name===tireMaterial){if(plan.tire)return reject();plan.tire={c,s}}
   }
  }
  const all=SLOTS.map(slot=>plans[slot]);
  for(const plan of all){
-  if(!plan.tire||plan.spin.length!==4||plan.steer.length!==4)return reject();
+  if(!plan.tire||plan.spin.length!==4||plan.steer.length!==(e46?1:4))return reject();
   const {c,s}=plan.tire;if(classifyWheel({x:c.x,y:c.y,z:c.z,dx:s.x,dy:s.y,dz:s.z},length,width)!==plan.slot)return reject();
   plan.c=c;plan.s=s;plan.yaw=0;
   for(const part of staged.filter(p=>p.slot===plan.slot)){if(part.c.distanceTo(c)>.40||Math.max(part.s.x,part.s.y,part.s.z)>.90)return reject()}
