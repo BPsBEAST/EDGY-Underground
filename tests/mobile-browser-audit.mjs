@@ -29,7 +29,7 @@ try{
  await page.locator('#hud').waitFor({state:'visible',timeout:90000});
  assert(await page.locator('#touch').isVisible(),'missing touch controls');
  await page.waitForFunction(()=>document.querySelector('#map').dataset.playerX==='180.00');
- const initialPosition=await page.locator('#map').getAttribute('data-worldX');
+ const initialPosition=await page.locator('#map').getAttribute('data-world-x');
  await page.locator('#maptoggle').tap();
  assert(await page.locator('#maptoggle').getAttribute('aria-pressed')==='true','regional overview did not open');
  await page.screenshot({path:resolve(dir,'mobile-region-map.png')});
@@ -44,8 +44,8 @@ try{
  assert(await page.locator('[data-key="ArrowLeft"]').evaluate(e=>e.classList.contains('pressed')),'steering touch not held');
  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  assert(Number(await page.locator('#speed').textContent())>0,'no acceleration');
- assert(await page.locator('#map').getAttribute('data-worldX')!==initialPosition,'radar world position did not move');
- assert(await page.locator('#map').getAttribute('data-playerX')==='180.00'&&await page.locator('#map').getAttribute('data-playerY')==='120.00','local radar lost player centering');
+ assert(await page.locator('#map').getAttribute('data-world-x')!==initialPosition,'radar world position did not move');
+ assert(await page.locator('#map').getAttribute('data-player-x')==='180.00'&&await page.locator('#map').getAttribute('data-player-y')==='120.00','local radar lost player centering');
 
  // Verify a real two-finger gesture on the world, not just the driving buttons.
  await page.locator('#touchreset').tap();
