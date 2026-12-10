@@ -10,7 +10,7 @@ export function createRelayLobby({cars,getState,onChange=()=>{},url,Socket=globa
   leave();const e=epoch;role=kind;name=cleanName(n);code=kind==='guest'?normalizeCode(c):'';phase='transport';status='Connecting to relay server…';notify();
   timer=setTimeout(()=>{if(e===epoch)leave('Relay unavailable or waking up. Retry.')},90000);
   try{const endpoint=new URL('/ws',url);endpoint.protocol=endpoint.protocol==='https:'?'wss:':'ws:';ws=new Socket(endpoint.href);
-   ws.onopen=()=>{if(e!==epoch)return;phase='handshake';status='Connected to server · opening lobby…';notify();send({type:kind,name,code})};
+   ws.onopen=()=>{if(e!==epoch)return;phase='handshake';status='Connected to server · opening lobby…';notify();send({type:kind==='host'?'host':'join',name,code})};
    ws.onmessage=event=>{if(e!==epoch)return;let m;try{m=JSON.parse(event.data)}catch{return}if(m.v!==PROTOCOL)return;
     if(m.type==='error'||m.type==='closed'){leave(String(m.reason||'Lobby closed'));return}
     if(m.type==='welcome'&&validCode(m.code)&&typeof m.id==='string'){id=m.id;code=m.code;role=m.role;connected=true;phase='ready';status=role==='host'?'Lobby open · relay':'Connected · relay';clearTimeout(timer);notify()}
