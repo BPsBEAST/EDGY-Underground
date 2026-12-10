@@ -227,3 +227,6 @@ A connected host or guest can enter online free roam with no owned car. Choose a
 
 ## v0.7.3 — Lobby connection recovery
 Reliable ordered PeerJS data channel; retry guest hello every 750 ms until admission, with idempotent host acknowledgment. Separate signaling, transport and handshake diagnostics and timeouts. Lobby roster admission no longer depends on every driving snapshot passing validation. Existing PeerJS ICE configuration retained; cross-network NAT/VPN restrictions may still require a dedicated relay. Simulated test deliberately drops the first hello and roster response.
+
+## v0.7.4 — Optional WebSocket relay
+Deploy this repo as a Render web service using render.yaml (free instance, Frankfurt), or run npm install && npm start on a Node 22 host with HTTPS/WSS termination. Health endpoint /health, WebSocket /ws. After deployment, put the actual HTTPS origin in relay-config.mjs or enter it in CONNECTION SERVER on both clients. No database or credentials in browser. Empty URL keeps P2P available. Sessions are ephemeral, max 4 players, host departure closes room. Server is a prototype with bounded message size, rate and capacity. No active relay is provisioned by this commit; deployment and cross-network verification are required. Render free instances can sleep.

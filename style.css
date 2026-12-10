@@ -191,3 +191,5 @@ html.mobile .radarinfo{display:none}
 .lobbypanel select{width:100%;min-width:0;background:#080e19;color:#fff;border:1px solid #495d70;padding:12px;border-radius:7px;font:inherit;color-scheme:dark}#lobbycarstatus{color:var(--cyan);letter-spacing:.5px}
 
 #lobbyphase{font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cyan)}
+
+.relaysettings{font-size:11px;color:#91a7bc}.relaysettings summary{cursor:pointer;color:var(--cyan);letter-spacing:.5px;padding:5px 0}.relaysettings label,.relaysettings small{display:block;margin:6px 0}#lobby{align-items:safe center}

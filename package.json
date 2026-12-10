@@ -1,0 +1,16 @@
+{
+  "name": "edgy-underground-relay",
+  "version": "0.7.4",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node relay-server.mjs",
+    "test": "node tests/relay.test.mjs"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "ws": "8.18.3"
+  }
+}
