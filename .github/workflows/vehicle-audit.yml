@@ -13,6 +13,7 @@ on:
       - 'game.js'
       - 'frame-motion.mjs'
       - 'online-hud.mjs'
+      - 'session-chat.mjs'
       - 'lobby.mjs'
       - 'relay-*.mjs'
       - 'package.json'
@@ -54,6 +55,7 @@ jobs:
           node tests/lobby.test.mjs
           node tests/frame-motion.test.mjs
           node tests/online-hud.test.mjs
+          node tests/session-chat.test.mjs
           node tests/relay.test.mjs
       - name: Install browser and matching Three.js
         run: |

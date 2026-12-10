@@ -17,11 +17,12 @@ class MockClientSocket{
 }
 let hostState={car:'s13',x:0,z:120,h:0,color:0xffffff,driving:true};
 const options={cars,Socket:MockClientSocket,url:'https://example.test',now:()=>time};
-const host=createRelayLobby({...options,getState:()=>hostState});
-const guest=createRelayLobby({...options,getState:()=>({...hostState,car:'gt3rs',x:10})});
+const receivedHost=[],receivedGuest=[];const host=createRelayLobby({...options,getState:()=>hostState,onChat:m=>receivedHost.push(m)});
+const guest=createRelayLobby({...options,getState:()=>({...hostState,car:'gt3rs',x:10}),onChat:m=>receivedGuest.push(m)});
 host.host('Host');await Promise.resolve();assert.ok(host.view().connected);
 guest.join('Guest',host.view().code);await Promise.resolve();assert.ok(guest.view().connected);assert.equal(host.view().players.length,2);
 host.tick();guest.tick();relay.tick();assert.equal(guest.view().players.find(p=>p.name==='Host').state.x,0);
 time+=100;hostState={...hostState,x:25};host.tick();relay.tick();assert.equal(guest.view().players.find(p=>p.name==='Host').state.x,25);
+assert.ok(host.view().chat&&guest.view().chat);assert.ok(host.sendChat('Hello'));assert.equal(receivedGuest.at(-1).text,'Hello');assert.equal(receivedHost.at(-1).name,'Host');assert.ok(!host.sendChat('Spam'));time+=800;assert.ok(guest.sendChat('  Hi  '));assert.equal(receivedHost.at(-1).text,'Hi');
 host.leave();assert.ok(!guest.view().connected);assert.equal(relay.stats().rooms,0);
 console.log('Relay host, join, state forwarding and disconnect passed');

@@ -1,10 +1,11 @@
 import {PROTOCOL,MAX_PLAYERS,normalizeCode,validCode,cleanName,cleanState} from './lobby.mjs';
-export function createRelayLobby({cars,getState,onChange=()=>{},url,Socket=globalThis.WebSocket,now=()=>performance.now()}){
- let ws=null,epoch=0,timer=null,lastSend=-Infinity,role='',code='',name='',status='Offline',phase='idle',connected=false,id='',players=[];
- const view=()=>({role,code,name,status,phase,connected,localId:id,players});
+import {cleanChat} from './session-chat.mjs';
+export function createRelayLobby({cars,getState,onChange=()=>{},onChat=()=>{},onChatError=()=>{},url,Socket=globalThis.WebSocket,now=()=>performance.now()}){
+ let ws=null,epoch=0,timer=null,lastSend=-Infinity,role='',code='',name='',status='Offline',phase='idle',connected=false,id='',players=[],chat=false,lastChat=-Infinity;
+ const view=()=>({role,code,name,status,phase,connected,localId:id,players,chat});
  const notify=()=>onChange(view());
- const send=m=>{if(ws?.readyState===1&&ws.bufferedAmount<65536)try{ws.send(JSON.stringify({v:PROTOCOL,...m}))}catch{}};
- function leave(reason='Offline'){epoch++;clearTimeout(timer);const old=ws;ws=null;role='';code='';id='';players=[];connected=false;phase='idle';status=reason;lastSend=-Infinity;if(old){try{old.close()}catch{}}notify()}
+ const send=m=>{if(ws?.readyState===1&&ws.bufferedAmount<65536)try{ws.send(JSON.stringify({v:PROTOCOL,...m}));return true}catch{}return false};
+ function leave(reason='Offline'){epoch++;clearTimeout(timer);const old=ws;ws=null;role='';code='';id='';players=[];connected=false;chat=false;lastChat=-Infinity;phase='idle';status=reason;lastSend=-Infinity;if(old){try{old.close()}catch{}}notify()}
  function start(kind,n,c){
   if(kind==='guest'&&!validCode(normalizeCode(c))){status='Enter an 8-character lobby code';notify();return}
   leave();const e=epoch;role=kind;name=cleanName(n);code=kind==='guest'?normalizeCode(c):'';phase='transport';status='Connecting to relay server…';notify();
@@ -13,7 +14,9 @@ export function createRelayLobby({cars,getState,onChange=()=>{},url,Socket=globa
    ws.onopen=()=>{if(e!==epoch)return;phase='handshake';status='Connected to server · opening lobby…';notify();send({type:kind==='host'?'host':'join',name,code})};
    ws.onmessage=event=>{if(e!==epoch)return;let m;try{m=JSON.parse(event.data)}catch{return}if(m.v!==PROTOCOL)return;
     if(m.type==='error'||m.type==='closed'){leave(String(m.reason||'Lobby closed'));return}
-    if(m.type==='welcome'&&validCode(m.code)&&typeof m.id==='string'){id=m.id;code=m.code;role=m.role;connected=true;phase='ready';status=role==='host'?'Lobby open · relay':'Connected · relay';clearTimeout(timer);notify()}
+    if(m.type==='welcome'&&validCode(m.code)&&typeof m.id==='string'){id=m.id;code=m.code;role=m.role;chat=m.chat===true;connected=true;phase='ready';status=role==='host'?'Lobby open · relay':'Connected · relay';clearTimeout(timer);notify()}
+    if(m.type==='chat'&&connected&&chat&&typeof m.id==='string'&&typeof m.sender==='string'&&cleanChat(m.text)){onChat({id:m.id,sender:m.sender,name:cleanName(m.name),text:cleanChat(m.text)});return}
+    if(m.type==='chat-error'){onChatError(String(m.reason||'Message not sent'));return}
     if(m.type==='roster'&&connected&&Array.isArray(m.players)&&m.players.length<=MAX_PLAYERS){players=m.players.filter(p=>p&&typeof p.id==='string').map(p=>({id:p.id,name:cleanName(p.name),state:cleanState(p.state,cars)}));}
    };
    ws.onclose=()=>{if(e===epoch)leave(connected?'Relay disconnected. Rejoin to reconnect.':'Could not reach the shared server. It may be waking up. Retry.')};
@@ -21,5 +24,6 @@ export function createRelayLobby({cars,getState,onChange=()=>{},url,Socket=globa
   }catch{leave('Invalid relay server URL')}
  }
  function tick(){if(!connected||now()-lastSend<100)return;lastSend=now();const state=cleanState(getState(),cars);if(state)send({type:'state',state})}
- return {host:n=>start('host',n),join:(n,c)=>start('guest',n,c),view,leave,tick};
+ function sendChat(value){const text=cleanChat(value);if(!connected||!chat||!text||now()-lastChat<750)return false;if(!send({type:'chat',text}))return false;lastChat=now();return true}
+ return {host:n=>start('host',n),join:(n,c)=>start('guest',n,c),view,leave,tick,sendChat};
 }

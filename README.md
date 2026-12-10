@@ -242,3 +242,6 @@ The public game now defaults to the owner's deployed relay at https://edgy-under
 
 ## v0.7.8 — Online player HUD
 HTML/CSS projected nameplates and distance up to 95 m, only while the real remote model is visible and within the camera frustum; unique roster-derived colors shared with directional minimap blips. Expanded regional map labels and edge arrows, compact session player list with car/location/distance, join/leave notifications, and click-to-track direct bearing (not road routing). DOM rows reused, list refresh at 4 Hz, nameplates only for up to three nearby peers. No server protocol changes. Labels are not occlusion-tested against buildings. Browser verification required.
+
+## v0.7.9 — Session hub, private chat and auto-return camera
+Main menu session roster and room chat, shared with the T-key driving chat. Server-authorized sender identity, 180-character messages, per-sender rate limiting, room-only broadcast, client history capped at 50 and cleared when leaving. No database or retained server history. Requires Render redeploy; older relay servers advertise no chat capability. Four driving camera presets remain selectable; mouse drag orbit returns after 650 ms inactivity while scroll/pinch zoom is retained. Garage camera unchanged.
