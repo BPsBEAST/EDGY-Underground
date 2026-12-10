@@ -3,8 +3,10 @@ export function mobileDevice({coarse=false,touch=0,width=1280,height=800}={}){
  return coarse||touch>0&&Math.min(width,height)<=820;
 }
 export function renderProfile(mobile,quality='auto',dpr=1){
- const low=quality==='low'||quality==='auto'&&mobile;
- return {low,pixelRatio:Math.min(dpr,low?1:1.65),minRatio:Math.min(dpr,low?.65:1),fps:low?30:60,far:low?340:520,antialias:!low};
+ const low=quality==='low',high=quality==='high';
+ const cap=mobile?(low?1.25:high?2.5:2):(low?1:1.65);
+ const floor=mobile?(low?1:high?2:1.5):(low?.65:1);
+ return {low,pixelRatio:Math.min(dpr,cap),minRatio:Math.min(dpr,floor),fps:low?30:60,far:low?340:mobile&&!high?440:520,antialias:true};
 }
 export function adaptiveRatio(current,profile,fps){
  if(fps<profile.fps*.8)return Math.max(profile.minRatio,Math.round((current-.1)*100)/100);
