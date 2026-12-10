@@ -12,10 +12,10 @@ await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**',async route=>{
  if(!file.startsWith(threeRoot+sep))return route.abort();
  try{await route.fulfill({body:await readFile(file),contentType:'text/javascript'})}catch{await route.abort()}
 });
-let channel,localState=null,invite=null,lastAnswer=null,friend={id:'remote-driver',name:'GG',state:{car:'s13',x:18,z:122,h:Math.PI/2,color:0x3877ea,driving:true}};
+let channel,localState=null,invite=null,lastAnswer=null,requestedCourse=null,friend={id:'remote-driver',name:'GG',state:{car:'s13',x:18,z:122,h:Math.PI/2,color:0x3877ea,driving:true}};
 function send(m){channel.send(JSON.stringify({v:1,...m}))}
 function roster(){send({type:'roster',code:'ABCD2345',host:'local-driver',players:[{id:'local-driver',name:'Pinto',state:localState},...(friend?[friend]:[])],invite,chat:true,challenges:true})}
-await page.routeWebSocket('wss://edgy-underground-relay.onrender.com/ws',ws=>{channel=ws;ws.onMessage(raw=>{const m=JSON.parse(String(raw));if(m.type==='host'){send({type:'welcome',id:'local-driver',code:'ABCD2345',role:'host',chat:true,racing:true,challenges:true});roster()}else if(m.type==='state'){localState=m.state;roster()}else if(m.type==='chat'){send({type:'chat',id:'chat-test',sender:'local-driver',name:'Pinto',text:m.text})}else if(m.type==='race-answer'){lastAnswer=m.accept;invite=null;roster()}})});
+await page.routeWebSocket('wss://edgy-underground-relay.onrender.com/ws',ws=>{channel=ws;ws.onMessage(raw=>{const m=JSON.parse(String(raw));if(m.type==='host'){send({type:'welcome',id:'local-driver',code:'ABCD2345',role:'host',chat:true,racing:true,challenges:true});roster()}else if(m.type==='state'){localState=m.state;roster()}else if(m.type==='chat'){send({type:'chat',id:'chat-test',sender:'local-driver',name:'Pinto',text:m.text})}else if(m.type==='race-invite'){requestedCourse=m.course}else if(m.type==='race-answer'){lastAnswer=m.accept;invite=null;roster()}})});
 try{
  await page.goto('http://127.0.0.1:8080/',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.querySelector('#menuprofile')?.textContent?.length>0,{},{timeout:90000});
@@ -25,6 +25,7 @@ try{
  const row=page.locator('.online-player').filter({hasText:'GG'});await row.waitFor();assert.match(await row.textContent(),/Santa Marta City|Penafiel City/);
  await page.locator('.player-tag').filter({hasText:'GG'}).waitFor({state:'visible',timeout:90000});
  await row.click();await page.locator('#friendnav').waitFor();assert.equal(await page.locator('#friendname').textContent(),'GG');
+ await page.locator('#racecourse').selectOption('cavalum');await page.keyboard.press('r');await page.waitForFunction(()=>document.querySelector('#racestatus').textContent==='Sending challenge…');assert.equal(requestedCourse,'cavalum');
  invite={id:'invite-1',creator:'remote-driver',remaining:18000,answers:[{id:'remote-driver',status:'accepted'},{id:'local-driver',status:'pending'}]};roster();await page.locator('#raceinvite').waitFor({state:'visible'});await page.locator('#racedecline').click();await page.locator('#raceinvite').waitFor({state:'hidden'});assert.equal(lastAnswer,false);
  invite={id:'invite-2',creator:'remote-driver',remaining:18000,answers:[{id:'remote-driver',status:'accepted'},{id:'local-driver',status:'pending'}]};roster();await page.locator('#raceaccept').click();await page.locator('#raceinvite').waitFor({state:'hidden'});assert.equal(lastAnswer,true);
  await page.locator('#maptoggle').click();await page.screenshot({path:resolve(dir,'online-map.png')});
