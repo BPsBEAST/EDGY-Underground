@@ -57,6 +57,7 @@ jobs:
           node tests/online-hud.test.mjs
           node tests/session-chat.test.mjs
           node tests/online-race.test.mjs
+          node tests/vehicle-contact.test.mjs
           node tests/relay.test.mjs
       - name: Install browser and matching Three.js
         run: |

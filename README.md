@@ -248,3 +248,6 @@ Main menu session roster and room chat, shared with the T-key driving chat. Serv
 
 ## v0.8.0 — Online circuit & contact
 Street lamp/sign posts registered in static collision index, and client-side three-disc contact against nearby visible remote cars (not server-authoritative; latency can affect contact). Single HUD camera cycle button with icon; menu selector unchanged. Host may start eight-checkpoint Santa Marta circuit from driving HUD or R when at least two drivers are in the map. Server countdown, grid, checkpoint and finish timing based on reported vehicle positions; no career rewards, no anti-cheat authority over movement. Race participants are snapshotted at start, late joiners remain in free roam. Server update required.
+
+## v0.8.1 — Online body collision recovery
+Online cars now use oriented bounding rectangles based on imported model dimensions, with a small buffer. Remote transforms update before local physics, collision checks include steering, and existing overlap recovery separates stationary cars as well as moving cars. Spawn/reset searches unoccupied road grid positions; interpolation cannot intentionally reintroduce a resolved overlap. The original static-world footprint remains in use. Contacts are still client-side and latency may cause temporary corrections; no server changes or real-time rigid-body simulation.
