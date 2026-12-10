@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {STREETS,PLOTS,LANDMARKS,ROUNDABOUT,MEET,CHAPEL,FUEL,MARKET,surfaceHeight,gradeAt,regionalRoad,scenicHeight,roadClearance,streetDistance,discoverStreet} from '../portugal-layout.mjs';
 import {worldBlocked,BRIDGES} from '../city-layout.mjs';
-assert.ok(STREETS.length>=40);assert.ok(PLOTS.some(p=>p.x>540));assert.ok(roadClearance(720,-126)<=0);
+assert.ok(STREETS.length>=40);assert.ok(PLOTS.some(p=>p.z<-180));assert.ok(roadClearance(239,-480)<=0);
 assert.ok(PLOTS.length>=35);
 assert.ok(PLOTS.some(p=>p.kind==='house')&&PLOTS.some(p=>p.kind==='apartment')&&PLOTS.some(p=>p.kind==='workshop'));
 for(const p of PLOTS){assert.ok(roadClearance(p.x,p.z)>=Math.hypot(p.w/2,p.d/2)+2.4-1e-7);assert.ok(!worldBlocked(p.x,p.z))}

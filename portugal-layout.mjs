@@ -1,6 +1,6 @@
 // Fictional northern Portuguese street plan. Coordinates are shared by rendering, minimap and plot validation.
-import {ROAD_X,ROAD_Z,WORLD,DISTRICTS,worldBlocked} from './city-layout.mjs?v=085';
-import {SPAWN_GARAGE,inSpawnGarage} from './spawn-garage.mjs';
+import {ROAD_X,ROAD_Z,WORLD,DISTRICTS,worldBlocked} from './city-layout.mjs?v=086';
+import {SPAWN_GARAGE,inSpawnGarage} from './spawn-garage.mjs?v=086';
 function smooth(points){
  let p=points;
  for(let k=0;k<3;k++){
@@ -19,9 +19,9 @@ const eastNodes=[
  [[240,120],[345,137],[465,108],[512,132]]
 ];
 const combaNodes=[
- [[512,-117],[602,-113],[720,-126],[856,-108]],
- [[512,10],[614,-4],[735,9],[868,5]],
- [[512,132],[605,121],[728,112],[856,138]]
+ [[43,-465],[122,-485],[239,-480],[352,-460]],
+ [[48,-350],[121,-351],[241,-345],[350,-350]],
+ [[46,-235],[120,-230],[244,-230],[350,-237]]
 ];
 export const STREETS=[
  ...[-120,0,120].map(x=>road('santa-ns-'+x,10,[[x,-153],[x,153]])),
@@ -66,11 +66,13 @@ export const STREETS=[
  road('rua-do-parque',4.5,[[350,-103],[390,-75],[411,-40],[452,-8],[470,24]],true),
  road('rua-dos-castanheiros',4.5,[[360,0],[395,32],[420,60],[465,108]],true),
  ...combaNodes.flatMap((row,i)=>row.slice(1).map((b,j)=>{const a=row[j];return road('comba-ew-'+i+'-'+j,8,[a,[(a[0]+b[0])/2,(a[1]+b[1])/2+(i===1?-12:14)*(j%2?1:-1)],b],true)})),
- ...[1,2,3].flatMap(j=>[0,1].map(i=>{const a=combaNodes[i][j],b=combaNodes[i+1][j];return road('comba-ns-'+j+'-'+i,7,[a,[(a[0]+b[0])/2+(j%2?18:-16),(a[1]+b[1])/2],b],true)})),
- ...[0,2].flatMap(i=>[1,2].map(j=>{const a=combaNodes[i][j],b=combaNodes[i][j+1];return road('comba-ring-'+i+'-'+j,6,[a,[(a[0]+b[0])/2,i===0?-159:159],b],true)})),
- road('comba-rua-mercado',5,[[614,-4],[652,36],[683,46],[728,112]],true),
- road('comba-rua-serra',5,[[720,-126],[772,-77],[802,-35],[868,5]],true),
- road('comba-rua-pinhal',5,[[735,9],[780,65],[822,86],[856,138]],true)
+ ...[0,1,2,3].flatMap(j=>[0,1].map(i=>{const a=combaNodes[i][j],b=combaNodes[i+1][j];return road('comba-ns-'+j+'-'+i,7,[a,[(a[0]+b[0])/2+(j%2?18:-16),(a[1]+b[1])/2],b],true)})),
+ ...[0,2].flatMap(i=>[1,2].map(j=>{const a=combaNodes[i][j],b=combaNodes[i][j+1];return road('comba-ring-'+i+'-'+j,6,[a,[(a[0]+b[0])/2,i===0?-512:-205],b],true)})),
+ road('comba-rua-mercado',5,[[121,-351],[152,-310],[190,-270],[244,-230]],true),
+ road('comba-rua-serra',5,[[239,-480],[275,-429],[310,-385],[350,-350]],true),
+ road('comba-rua-pinhal',5,[[241,-345],[280,-307],[320,-278],[350,-237]],true),
+ road('comba-link-santa',9,[[120,-153],[116,-190],[120,-230]],true),
+ road('comba-link-penafiel',9,[[244,-153],[250,-190],[244,-230]],true)
 ];
 export const ROUNDABOUT={x:360,z:0,radius:14,island:4.2};
 export function segmentDistance(x,z,a,b){
@@ -94,10 +96,12 @@ export function nearestRoad(x,z){
 export function makePlots(){
  let seed=903;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  const plots=[];
- for(const [lo,hi] of [[-159,519],[538,879]])for(let z=-159;z<=159;z+=19)for(let x=lo;x<=hi;x+=19){
+ for(const [lo,hi,zlo,zhi] of [[-159,519,-159,159],[38,362,-519,-197]])for(let z=zlo;z<=zhi;z+=19)for(let x=lo;x<=hi;x+=19){
   const px=x+(rnd()-.5)*8,pz=z+(rnd()-.5)*8,w=8+rnd()*8,d=8+rnd()*7;
   const radius=Math.hypot(w/2,d/2)+2.4;
-  if(px>-180&&px<180&&px+radius>173||px>220&&px-radius<227||px>=180&&px<=220||worldBlocked(px,pz)||Math.abs(pz)+radius>174||px-radius<-174||px+radius>894)continue;
+  if(worldBlocked(px,pz)||pz+radius>174||pz-radius<-534||px-radius<-174||px+radius>534)continue;
+  if(pz>=-180&&(px<180&&px+radius>173||px>220&&px-radius<227||px>=180&&px<=220))continue;
+  if(pz<-180&&(px-radius<22||px+radius>378||pz+radius>-181))continue;
   if(inSpawnGarage(px,pz,radius))continue;
   if(roadClearance(px,pz)<radius||roadClearance(px,pz)>27)continue;
   if(plots.some(p=>Math.abs(p.x-px)<(p.w+w)/2+4&&Math.abs(p.z-pz)<(p.d+d)/2+4))continue;
@@ -120,19 +124,19 @@ if(FUEL)FUEL.kind='fuel';if(MARKET)MARKET.kind='market';
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 const flatSites=[{x:360,z:0,w:28,d:28},MEET,FUEL,MARKET,SPAWN_GARAGE].filter(Boolean);
 export function surfaceHeight(x,z){
- const bank=ease((Math.abs(x-200)-48)/60),spawn=ease((Math.hypot(x,z-120)-32)/50);
+ const bank=z<-180?Math.max(ease((-z-180)/55),ease((Math.abs(x-200)-48)/60)):ease((Math.abs(x-200)-48)/60),spawn=ease((Math.hypot(x,z-120)-32)/50);
  const hill=(cx,cz,a,sx,sz)=>a*Math.exp(-(((x-cx)/sx)**2+((z-cz)/sz)**2));
- const h=hill(-100,-95,8,90,75)+hill(-85,95,5,85,80)+hill(425,-85,11,100,100)+hill(460,105,7,90,95)+hill(685,-86,9,110,85)+hill(825,92,8,105,90);
+ const h=hill(-100,-95,8,90,75)+hill(-85,95,5,85,80)+hill(425,-85,11,100,100)+hill(460,105,7,90,95)+hill(100,-430,9,100,85)+hill(300,-365,8,105,90);
  let k=1;for(const p of flatSites){const radius=Math.hypot(p.w/2,p.d/2)+3;k*=ease((Math.hypot(x-p.x,z-p.z)-radius)/43)}
  return .76*h*bank*spawn*k;
 }
 export function gradeAt(x,z,dx,dz){return surfaceHeight(x+dx*.5,z+dz*.5)-surfaceHeight(x-dx*.5,z-dz*.5)}
-export function regionalRoad(id){return id==='cross--120'||id.startsWith('penafiel-ew-0-')||id==='via-regional-leste'||id.startsWith('comba-ew-')}
+export function regionalRoad(id){return id==='cross--120'||id.startsWith('penafiel-ew-0-')||id==='via-regional-leste'||id.startsWith('comba-ew-')||id.startsWith('comba-link-')}
 
 export function scenicHeight(x,z){
- const outside=Math.max(0,-180-x,x-900,Math.abs(z)-180),t=Math.min(1,outside/95),fade=t*t*(3-2*t);
+ const outside=Math.max(0,-180-x,x-540,z-180,-540-z,z<-180?Math.max(0,20-x,x-380):0),t=Math.min(1,outside/95),fade=t*t*(3-2*t);
  const waves=22+17*Math.sin(x*.014+z*.011)+12*Math.cos(x*.023-z*.016)+9*Math.sin(z*.036);
- const bank=Math.min(1,Math.max(0,(Math.abs(x-200)-20)/52));
+ const bank=z<-180?1:Math.min(1,Math.max(0,(Math.abs(x-200)-20)/52));
  return -.24+fade*bank*Math.max(4,waves);
 }
 export const LANDMARKS=DISTRICTS.map(d=>{const p=nearestRoad(d.landmark.x,d.landmark.z);return {...d.landmark,id:d.id,x:p.x,z:p.z}});

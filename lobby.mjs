@@ -9,7 +9,7 @@ export function onlineVehicle(cars,career,requested){return cars.find(c=>c.id===
 export function cleanName(s){return String(s??'').replace(/[\x00-\x1f\x7f]/g,'').trim().slice(0,20)||'Driver'}
 const finite=(n,min,max)=>typeof n==='number'&&Number.isFinite(n)&&n>=min&&n<=max;
 export function cleanState(s,cars){
- if(!s||typeof s!=='object'||!cars.has(s.car)||!finite(s.x,-180,900)||!finite(s.z,-180,180)||!finite(s.h,-Math.PI,Math.PI)||!finite(s.color,0,0xffffff)||!Number.isInteger(s.color)||typeof s.driving!=='boolean')return null;
+ if(!s||typeof s!=='object'||!cars.has(s.car)||!finite(s.x,-180,540)||!finite(s.z,-540,180)||!finite(s.h,-Math.PI,Math.PI)||!finite(s.color,0,0xffffff)||!Number.isInteger(s.color)||typeof s.driving!=='boolean')return null;
  return {car:s.car,x:s.x,z:s.z,h:s.h,color:s.color,driving:s.driving};
 }
 let peerLoader;

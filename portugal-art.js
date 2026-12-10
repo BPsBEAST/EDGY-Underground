@@ -1,5 +1,5 @@
-import {STREETS,ROUNDABOUT,PLOTS,LANDMARKS,roadClearance,streetDistance,nearestRoad,scenicHeight,surfaceHeight,gradeAt,regionalRoad} from './portugal-layout.mjs?v=085';
-import {SPAWN_SLOTS,inSpawnGarage} from './spawn-garage.mjs';
+import {STREETS,ROUNDABOUT,PLOTS,LANDMARKS,roadClearance,streetDistance,nearestRoad,scenicHeight,surfaceHeight,gradeAt,regionalRoad} from './portugal-layout.mjs?v=086';
+import {SPAWN_SLOTS,inSpawnGarage} from './spawn-garage.mjs?v=086';
 export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGlow,lowDetail=false}){
  // Static mesh batches: hundreds of architectural details with a small number of draw calls.
  const root=new T.Group();scene.add(root);const extraGlows=[];
@@ -27,8 +27,8 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
  const groundRoof=(geo,m,x,y,z,w,h,d)=>add(geo,m,x,y+(plotY??surfaceHeight(x,z)),z,w,h,d);
  // Extend the visual world past the driveable region with rolling northern hills.
  const hillMat=mat(0x465640,{roughness:1,vertexColors:true});
- for(const [lo,hi] of [[-480,180],[220,1200]]){
-  const geo=new T.PlaneGeometry(hi-lo,960,Math.ceil((hi-lo)/(lowDetail?6:4)),lowDetail?160:240);geo.rotateX(-Math.PI/2);geo.translate((lo+hi)/2,0,0);
+ for(const [lo,hi,zlo,zhi] of [[-480,180,-180,480],[220,840,-180,480],[-480,840,-840,-180]]){
+  const geo=new T.PlaneGeometry(hi-lo,zhi-zlo,Math.ceil((hi-lo)/(lowDetail?6:4)),Math.ceil((zhi-zlo)/(lowDetail?6:4)));geo.rotateX(-Math.PI/2);geo.translate((lo+hi)/2,0,(zlo+zhi)/2);
   const pos=geo.attributes.position,colors=[],c=new T.Color();
   for(let i=0;i<pos.count;i++){
    const x=pos.getX(i),z=pos.getZ(i),h=scenicHeight(x,z)+surfaceHeight(x,z)+.08;pos.setY(i,h);
@@ -82,7 +82,7 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
   sample(s,34,(x,z,dx,dz)=>{
    for(const side of [-1,1]){
     const px=x+dz*(s.half+1.1)*side,pz=z-dx*(s.half+1.1)*side;
-    if(inSpawnGarage(px,pz,1)||px>174&&px<226||Math.abs(pz)>171||px<-171||px>891||STREETS.some(o=>o!==s&&streetDistance(px,pz,o)<o.half+2)||Math.hypot(px-360,pz)<17)continue;
+    if(inSpawnGarage(px,pz,1)||pz>=-180&&px>174&&px<226||pz>171||pz<-531||px<-171||px>531||pz<-180&&(px<24||px>376)||STREETS.some(o=>o!==s&&streetDistance(px,pz,o)<o.half+2)||Math.hypot(px-360,pz)<17)continue;
     box(iron,px,2.4,pz,.16,4.8,.16);box(lit,px,4.85,pz,.52,.24,.52);colliders.push({x:px,z:pz,w:.13,d:.13,kind:'pole'});
     if(!lowDetail||Math.round((px+pz)/8)%3===0){const glow=groundGlow(root,0xffcb87,px,pz,9,10,.23,surfaceHeight(px,pz)+.085);glow.rotation.set(-Math.PI/2,0,0);extraGlows.push(glow)}
    }
@@ -99,12 +99,14 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
  // A small granite monument replaces the generic central tree.
  box(granite,rr.x,.78,rr.z,2.4,.8,2.4);box(trim,rr.x,2.05,rr.z,.85,1.8,.85);box(trim,rr.x,2.8,rr.z,1.65,.28,.35);
  // Low stone boundaries (no road reaches them), with vegetation softening the horizon.
- for(const x of [-176,896])for(let z=-173;z<=173;z+=8){
+ for(const x of [-176,536])for(let z=-173;z<=173;z+=8){
   box(granite,x,.49,z,.75,.98,8.05);box(stone,x,1.01,z,.95,.18,8.05);
  }
- for(const z of [-176,176])for(const [lo,hi] of [[-176,178],[222,896]])for(let x=lo;x<hi;x+=8){
+ for(const z of [-176,176])for(const [lo,hi] of (z<0?[[-176,20],[380,536]]:[[-176,178],[222,536]]))for(let x=lo;x<hi;x+=8){
   const w=Math.min(8,hi-x);box(granite,x+w/2,.49,z,w,.98,.75);box(stone,x+w/2,1.01,z,w,.18,.95);
  }
+ for(const x of [19,381])for(let z=-533;z<-179;z+=8){box(granite,x,.49,z,.75,.98,8);box(stone,x,1.01,z,.95,.18,8)}
+ for(let x=20;x<380;x+=8)box(granite,x,.55,-536,8,.99,.75);
  for(let i=0;i<PLOTS.length;i++){
   const p=PLOTS[i],{x,z,w,d,floors,kind}=p,base=.18,h=floors*(kind==='workshop'?4.3:3.05),front=p.facing;plotY=surfaceHeight(x,z);
   if(kind==='meet'||kind==='fuel'||kind==='market'){
@@ -169,43 +171,47 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
  let seed=91;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  // Exterior pine/oak woodland and terraced-looking rows on the surrounding hills.
  for(let i=0;i<580;i++){
-  const x=-420+rnd()*1560,z=-420+rnd()*840;
-  if(x>174&&x<226||x>-185&&x<905&&Math.abs(z)<185)continue;
+  const x=-420+rnd()*1200,z=-820+rnd()*1240;
+  if(z>=-180&&x>174&&x<226||x>-185&&x<545&&Math.abs(z)<185||x>15&&x<385&&z>-545&&z<-175)continue;
   const h=4.2+rnd()*5;if(!lowDetail||i<220)tree(x,z,h,scenicHeight(x,z)+surfaceHeight(x,z)+.12);
  }
  const crop=mat(0x68774a,{roughness:1}),soil=mat(0x5a4b39);
- for(const [cx,cz] of [[-240,-90],[-255,120],[80,-255],[365,255],[980,-100],[980,130]]){
+ for(const [cx,cz] of [[-240,-90],[-255,120],[80,-255],[365,255],[610,-100],[610,130]]){
   for(let j=0;j<7;j++)for(let k=0;k<8;k++){
    const x=cx+j*5-15,z=cz+k*5-18;const y=scenicHeight(x,z);
    box(soil,x,y+.22,z,3.8,.20,4.7);box(crop,x,y+.55,z,1.5,.55,4.4);
   }
  }
  for(let i=0;i<630;i++){
-  const x=-171+rnd()*1062,z=-169+rnd()*338;
-  if(inSpawnGarage(x,z,2)||x>173&&x<227||roadClearance(x,z)<3.5||PLOTS.some(p=>Math.abs(p.x-x)<p.w/2+4&&Math.abs(p.z-z)<p.d/2+4)||Math.hypot(x-360,z)<18)continue;
+  const north=i>=420,x=north?25+rnd()*350:-171+rnd()*702,z=north?-530+rnd()*345:-169+rnd()*338;
+  if(inSpawnGarage(x,z,2)||z>=-180&&x>173&&x<227||roadClearance(x,z)<3.5||PLOTS.some(p=>Math.abs(p.x-x)<p.w/2+4&&Math.abs(p.z-z)<p.d/2+4)||Math.hypot(x-360,z)<18)continue;
   tree(x,z,3.3+rnd()*3);colliders.push({x,z,w:.175,d:.175,kind:'tree'});
  }
  // Dedicated four-bay, drive-through spawn hub facing the main road.
  const garageDark=mat(0x252f3b,{metalness:.45,roughness:.7}),garageNeon=mat(0x32e7ff,{emissive:0x19bddd,emissiveIntensity:2});
- box(garageDark,40,.08,104,36,.12,29);
- box(iron,40,2.1,91,36,4.2,.5);colliders.push({x:40,z:91,w:18,d:.25,kind:'wall'});
- box(garageDark,40,4.45,94,36,.28,6.6);
- for(const x of [22,58]){box(iron,x,2.1,97,.35,4.2,.35);colliders.push({x,z:97,w:.22,d:.22,kind:'pole'})}
- box(garageNeon,40,4.3,97.3,36,.09,.12);
- const garageBoard=sign('EDGY SPAWN GARAGE','#32e7ff',19);garageBoard.position.set(40,5.15,97.5);root.add(garageBoard);
+ box(garageDark,40,.035,102,44,.07,32);
+ const concrete=mat(0x46525c,{roughness:.88}),metal=mat(0x1d2730,{metalness:.65});
+ box(concrete,40,1.8,86,44,3.6,.6);colliders.push({x:40,z:86,w:22,d:.3,kind:'wall'});
+ box(metal,40,4.3,92,44,.32,13);
+ for(const x of [18,62]){box(concrete,x,2.1,98,.5,4.2,.5);colliders.push({x,z:98,w:.26,d:.26,kind:'pole'})}
+ box(garageNeon,40,4.1,98.5,44,.11,.15);
+ const garageBoard=sign('EDGY SPAWN GARAGE','#32e7ff',15);garageBoard.position.set(40,5.7,87);root.add(garageBoard);
+ for(const x of [25,35,45,55]){box(lit,x,4.05,93,3,.12,.25);groundGlow(root,0xbcecff,x,100,9,13,.4,.085)}
+ for(const x of [20,30,40,50,60])box(white,x,.085,99,.13,.025,11);
+ for(const x of [30,50]){box(white,x,.085,111,.17,.025,4);box(white,x-.62,.085,112.5,.15,.025,1.8,Math.PI/4);box(white,x+.62,.085,112.5,.15,.025,1.8,-Math.PI/4)}
  for(let i=0;i<SPAWN_SLOTS.length;i++){const {x,z}=SPAWN_SLOTS[i];
-  for(const dx of [-3.3,3.3])box(white,x+dx,.16,z,.11,.025,10);
-  box(white,x,.16,z-5,6.6,.025,.11);
-  const bay=sign('0'+(i+1),'#a2edff',2.4);bay.position.set(x,2.5,91.3);root.add(bay);
-  box(garageNeon,x,.17,z-4.8,2.2,.035,.15);
+  box(white,x,.085,z-5,9.8,.025,.13);
+  const bay=sign('0'+(i+1),'#a2edff',2.4);bay.position.set(x,2.55,86.4);root.add(bay);
+  box(garageNeon,x,.09,z-4.8,2.2,.035,.15);
  }
  // Azulejo-style local name signs are mounted outside carriageways, facing the nearest road.
  for(const l of LANDMARKS){
-  if(inSpawnGarage(l.x,l.z,12))continue;
+  if(inSpawnGarage(l.x,l.z,20))continue;
   const r=nearestRoad(l.x,l.z),len=Math.hypot(r.dx,r.dz)||1,nx=r.dz/len,nz=-r.dx/len,px=l.x+nx*(r.street.half+2),pz=l.z+nz*(r.street.half+2);
-  const board=sign(l.name.toUpperCase(),'#e8e5ce',8);board.position.set(px,surfaceHeight(px,pz)+2.55,pz);board.rotation.y=Math.atan2(nx,nz);root.add(board);box(iron,px,1.15,pz,.14,2.3,.14)
+  if(inSpawnGarage(px,pz,3))continue;
+  const board=sign(l.name.toUpperCase(),'#e8e5ce',7);board.position.set(px,surfaceHeight(px,pz)+2.55,pz);board.rotation.y=Math.atan2(nx,nz);root.add(board);box(iron,px,1.15,pz,.14,2.3,.14)
  }
- for(const [x,z,name] of [[-60,-120,'N106 · PENAFIEL'],[282,-111,'N106 · SANTA MARTA'],[414,-119,'VIA REGIONAL'],[555,-123,'SANTA COMBA CITY'],[840,-108,'SANTA COMBA CENTRO']]){
+ for(const [x,z,name] of [[-60,-120,'N106 · PENAFIEL'],[282,-111,'N106 · SANTA MARTA'],[414,-119,'VIA REGIONAL'],[120,-210,'SANTA COMBA CITY'],[244,-345,'SANTA COMBA CENTRO']]){
   const px=x,pz=z-12;const board=sign(name,'#b5e8ff',9);board.position.set(px,surfaceHeight(px,pz)+4.8,pz);board.rotation.y=Math.PI/2;root.add(board);box(iron,px,2.4,pz,.20,4.8,.20);
  }
  const greenLamp=mat(0x55e58d,{emissive:0x28ca5b,emissiveIntensity:2});
