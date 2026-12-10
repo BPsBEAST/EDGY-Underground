@@ -236,3 +236,6 @@ Lobby and driving HUD show P2P versus WebSocket relay. Empty server configuratio
 
 ## v0.7.6 — Driving presentation
 Fixed-step 120 Hz physics retained; player position, chassis, steering and wheel spin are interpolated between simulation snapshots before rendering. Camera tracks interpolated translation, smoothing relative orbit only, with immediate obstacle contraction and damped recovery. Absolute render deadlines reduce dropped frames on high-refresh displays; auto resolution only reduces after sustained low FPS instead of oscillating. No model geometry changed. Visual verification still required.
+
+## v0.7.7 — Shared relay enabled
+The public game now defaults to the owner's deployed relay at https://edgy-underground-relay.onrender.com. All hosts and guests use this server; manual URLs and silent P2P fallback are removed from the game UI. Existing P2P codes must be recreated. The server may cold-start after inactivity. The standalone relay protocol and optional P2P module remain in the repository for testing. The configured public service must be verified over a real network.

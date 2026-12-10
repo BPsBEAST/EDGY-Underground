@@ -3,7 +3,7 @@ export function createRelayLobby({cars,getState,onChange=()=>{},url,Socket=globa
  let ws=null,epoch=0,timer=null,lastSend=-Infinity,role='',code='',name='',status='Offline',phase='idle',connected=false,id='',players=[];
  const view=()=>({role,code,name,status,phase,connected,localId:id,players});
  const notify=()=>onChange(view());
- const send=m=>{if(ws?.readyState===1&&ws.bufferedAmount<65536)ws.send(JSON.stringify({v:PROTOCOL,...m}))};
+ const send=m=>{if(ws?.readyState===1&&ws.bufferedAmount<65536)try{ws.send(JSON.stringify({v:PROTOCOL,...m}))}catch{}};
  function leave(reason='Offline'){epoch++;clearTimeout(timer);const old=ws;ws=null;role='';code='';id='';players=[];connected=false;phase='idle';status=reason;lastSend=-Infinity;if(old){try{old.close()}catch{}}notify()}
  function start(kind,n,c){
   if(kind==='guest'&&!validCode(normalizeCode(c))){status='Enter an 8-character lobby code';notify();return}
@@ -16,7 +16,7 @@ export function createRelayLobby({cars,getState,onChange=()=>{},url,Socket=globa
     if(m.type==='welcome'&&validCode(m.code)&&typeof m.id==='string'){id=m.id;code=m.code;role=m.role;connected=true;phase='ready';status=role==='host'?'Lobby open · relay':'Connected · relay';clearTimeout(timer);notify()}
     if(m.type==='roster'&&connected&&Array.isArray(m.players)&&m.players.length<=MAX_PLAYERS){players=m.players.filter(p=>p&&typeof p.id==='string').map(p=>({id:p.id,name:cleanName(p.name),state:cleanState(p.state,cars)}));}
    };
-   ws.onclose=()=>{if(e===epoch)leave('Relay disconnected. Rejoin to reconnect.')};
+   ws.onclose=()=>{if(e===epoch)leave(connected?'Relay disconnected. Rejoin to reconnect.':'Could not reach the shared server. It may be waking up. Retry.')};
    ws.onerror=()=>{if(e===epoch){status='Relay connection error · check server URL or retry';notify()}};
   }catch{leave('Invalid relay server URL')}
  }
