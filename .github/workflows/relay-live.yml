@@ -8,6 +8,7 @@ on:
       - 'relay-server.mjs'
       - 'relay-core.mjs'
       - 'online-race.mjs'
+      - 'race-invite.mjs'
       - 'tests/live-relay.test.mjs'
       - '.github/workflows/relay-live.yml'
 permissions:
@@ -15,11 +16,18 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 9
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: npm install --omit=dev
+      - name: Confirm deployed backend features
+        run: |
+          for i in $(seq 1 24); do
+            if curl -fsS --max-time 10 https://edgy-underground-relay.onrender.com/health | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{try{const h=JSON.parse(s);if(h.chat!==true||h.challenges!==true)process.exit(1);console.log(h)}catch{process.exit(1)}})"; then exit 0; fi
+            sleep 10
+          done
+          echo 'Render has not deployed the chat/challenge backend yet'; exit 1
       - run: node tests/live-relay.test.mjs
