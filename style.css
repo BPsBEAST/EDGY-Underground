@@ -221,3 +221,9 @@ html.mobile #menu{overflow:auto}html.mobile #drivechatbutton{left:10px;top:148px
 @media(orientation:landscape) and (max-height:500px){html.mobile #drivechatbutton{top:105px}html.mobile #drivechat{top:130px}html.mobile #drivechat .chatlog{height:65px}}
 
 #camera{display:inline-flex;align-items:center;justify-content:center;gap:7px}html.mobile .topright #camera{display:inline-flex}#camera svg{flex:none}#onlinerace{width:100%;padding:8px;font-size:10px;color:var(--cyan);border-radius:5px;margin:5px 0}#onlinerace:disabled{opacity:.45}#racestatus{display:block;color:#a8bed6;font-size:10px;padding:4px;overflow-wrap:anywhere}html.mobile #onlinerace{font-size:8px;padding:6px}
+
+/* Interactive chat inputs must not inherit the click-through HUD or game touch gestures. */
+#drivechat,#drivechat *,#menusession input,#menusession .chatlog{pointer-events:auto;user-select:text;touch-action:auto}
+#drivechat input:focus,#menuchatinput:focus{outline:2px solid var(--cyan);outline-offset:1px}
+#raceinvite{position:absolute;top:20%;left:50%;transform:translateX(-50%);width:min(380px,88vw);padding:18px;background:#0b1524f5;border:1px solid #32e7ff;border-radius:12px;box-shadow:0 12px 40px #0008;pointer-events:auto;z-index:5}
+#raceinvite h2{margin:8px 0;font:800 25px 'Barlow Condensed',Impact,sans-serif;overflow-wrap:anywhere}#raceinvite p{font-size:12px;color:#bed3e5}#raceinvite small{display:block;font-size:10px;color:#95a9c1;overflow-wrap:anywhere}.inviteactions{display:flex;gap:8px;margin-top:12px}.inviteactions button{flex:1;padding:10px;font-size:11px;border-radius:6px}html.mobile #raceinvite{padding:10px;top:15%}html.mobile #raceinvite h2{font-size:20px}

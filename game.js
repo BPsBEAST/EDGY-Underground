@@ -5,7 +5,7 @@ import {CARS} from './career.js?v=053';
 import {stepLongitudinal,transmission} from './driving.js?v=070';
 import {DISTRICTS,districtAt,discoverAt,blockHeight,WORLD,RIVER,ROAD_X,ROAD_Z,BRIDGES,CITIES,cityAt,bridgeAt,worldBlocked} from './city-layout.mjs?v=061';
 import {STREETS,ROUNDABOUT,LANDMARKS,MEET,FUEL,MARKET,PLOTS,discoverStreet,surfaceHeight,gradeAt,regionalRoad,roadClearance,nearestRoad,segmentDistance} from './portugal-layout.mjs?v=070';
-import {buildPortugal} from './portugal-art.js?v=080';
+import {buildPortugal} from './portugal-art.js?v=082';
 import {COURSE,gridPosition} from './online-race.mjs?v=080';
 import {carBox,moveBox,clearOfCars,recoverCar,chooseSpawn} from './vehicle-contact.mjs?v=081';
 import {mobileDevice,renderProfile,TouchKeys} from './mobile.mjs?v=070';
@@ -14,7 +14,7 @@ import {tireDynamics,springStep,chassisTargets,wheelSuspension,footprint,footpri
 import {cameraPreset,orbitOffset} from './gt3-motion.mjs?v=068';
 import {frameGate,mixAngle,mixPose,resolutionStep} from './frame-motion.mjs?v=076';
 import {onlineVehicle} from './lobby.mjs?v=073';
-import {createRelayLobby} from './relay-client.mjs?v=080';
+import {createRelayLobby} from './relay-client.mjs?v=082';
 import {CHAT_HISTORY,recenterOrbit} from './session-chat.mjs?v=079';
 import {RELAY_URL} from './relay-config.mjs?v=077';
 import {playerColors,rosterChanges,distanceLabel,canShowTag,markerAngle} from './online-hud.mjs?v=078';
@@ -170,7 +170,7 @@ function menu(){if(startPending)return;if(onlineRun){onlineRun=false;clearRemote
 $('play').onclick=()=>start(false);$('race').onclick=()=>start(true);$('pause').onclick=menu;$('camera').onclick=cycleCamera;
 let headlights=true;function toggleLights(){headlights=!headlights;player.beams.visible=running&&headlights;$('lights').setAttribute('aria-pressed',String(headlights));$('lights').textContent=headlights?'LIGHTS ON':'LIGHTS OFF'}
 $('lights').onclick=toggleLights;
-function onKey(e,down){if(!down)keys.delete(e.code);if(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLSelectElement)return;if(down&&running&&onlineRun&&e.code==='KeyT'){e.preventDefault();openDriveChat();return}if(!$('lobby').hidden){if(down&&e.code==='Escape')closeLobbyPanel();return}const k=e.code;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Backspace'].includes(k))e.preventDefault();if(down){keys.add(k);if(e.repeat)return;if(k==='Escape'){menu();return}if(k==='KeyM'&&running){toggleRadar();return}if(k==='KeyR'&&running){if(onlineRun)requestOnlineRace();else start(true)}if(k==='KeyC')cycleCamera();if(k==='KeyV'&&running)resetDriveOrbit();if(k==='KeyL'&&running)toggleLights();if(k==='Backspace'&&running&&!onlineRaceState){if(mode==='race')start(true);else reset()}}else keys.delete(k)}
+function onKey(e,down){if(!down)keys.delete(e.code);if(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLSelectElement)return;if(down&&running&&onlineRun&&e.code==='KeyT'){e.preventDefault();if(!e.repeat)openDriveChat();return}if(!$('drivechat').hidden&&running&&onlineRun)return;if(!$('lobby').hidden){if(down&&e.code==='Escape')closeLobbyPanel();return}const k=e.code;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Backspace'].includes(k))e.preventDefault();if(down){keys.add(k);if(e.repeat)return;if(k==='Escape'){menu();return}if(k==='KeyM'&&running){toggleRadar();return}if(k==='KeyR'&&running){if(onlineRun)requestOnlineRace();else start(true)}if(k==='KeyC')cycleCamera();if(k==='KeyV'&&running)resetDriveOrbit();if(k==='KeyL'&&running)toggleLights();if(k==='Backspace'&&running&&!onlineRaceState){if(mode==='race')start(true);else reset()}}else keys.delete(k)}
 addEventListener('keydown',e=>onKey(e,true));addEventListener('keyup',e=>onKey(e,false));addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)menu()});
 const touchButtons=[...document.querySelectorAll('[data-key]')];function syncTouch(){for(const b of touchButtons)b.classList.toggle('pressed',touchKeys.has(b.dataset.key))}
 function clearTouch(){touchKeys.clear();syncTouch()}
@@ -475,15 +475,15 @@ function renderMenuSession(v){
  const room=v.connected?v.code:'';if(chatRoom!==room){chatRoom=room;chatHistory.length=0;chatNotice='';paintChat()}
  const key=JSON.stringify([v.localId,v.players.map(p=>[p.id,p.name,p.state?.car,p.state?.driving])]);if(key!==menuRosterKey){menuRosterKey=key;const colors=playerColors(v.players),list=$('menuplayers');list.replaceChildren();for(const p of v.players){const row=document.createElement('div'),dot=document.createElement('i'),content=document.createElement('span'),name=document.createElement('b'),detail=document.createElement('small');row.className='menu-player';dot.style.background=colors.get(p.id)||'#69e5ff';name.textContent=p.name+(p.id===v.localId?' · YOU':'');detail.textContent=(p.state?.car?CARS.find(c=>c.id===p.state.car)?.name+' · ':'')+(p.state?.driving?'Driving':'In lobby / garage');content.append(name,detail);row.append(dot,content);list.append(row)}}
  $('menusessionstatus').textContent=v.connected?'CONNECTED · '+v.code:v.role?'CONNECTING…':'NOT CONNECTED';$('menuplayercount').textContent=v.players.length+'/4';$('menuempty').hidden=v.players.length>0;
- $('menureturn').hidden=!v.connected;$('menuleave').hidden=!v.connected;for(const id of ['menuchatinput','menuchatsend','drivechatinput','drivechatsend'])$(id).disabled=!v.connected||!v.chat;
- for(const id of ['menuchatstatus','drivechatstatus'])$(id).textContent=chatNotice||(!v.connected?'Join a private lobby to chat.':!v.chat?'Chat requires the updated server.':'Private lobby chat');
+ $('menureturn').hidden=!v.connected;$('menuleave').hidden=!v.connected;for(const id of ['menuchatinput','menuchatsend','drivechatinput','drivechatsend'])$(id).disabled=id.endsWith('input')?!v.connected:!v.connected||!v.chat;
+ for(const id of ['menuchatstatus','drivechatstatus'])$(id).textContent=chatNotice||(!v.connected?'Join a private lobby to chat.':!v.chat?'Server update required to send · draft enabled.':'Private lobby chat');
 }
-function openDriveChat(){if(!onlineRun)return;$('drivechat').hidden=false;$('drivechatbutton').textContent='CHAT';keys.clear();clearTouch();if(lobby.view().chat)$('drivechatinput').focus()}
+function openDriveChat(){if(!onlineRun)return;$('drivechat').hidden=false;$('drivechatbutton').textContent='CHAT';keys.clear();clearTouch();$('drivechatinput').disabled=false;requestAnimationFrame(()=>{if(!$('drivechat').hidden)$('drivechatinput').focus({preventScroll:true})})}
 $('drivechatbutton').onclick=()=>{if($('drivechat').hidden)openDriveChat();else{$('drivechat').hidden=true;$('drivechatinput').blur()}};
 $('drivechatclose').onclick=()=>{$('drivechat').hidden=true;$('drivechatinput').blur()};
 $('menureturn').onclick=()=>{if(!startPending&&lobby.view().connected)start(false,true)};
 $('menuleave').onclick=()=>lobby.leave();
-for(const prefix of ['menu','drive']){$(prefix+'chatform').onsubmit=e=>{e.preventDefault();const input=$(prefix+'chatinput');if(lobby.sendChat(input.value)){input.value='';setChatNotice('')}else setChatNotice('Message not sent · check connection or slow down.')};$(prefix+'chatinput').onfocus=()=>{keys.clear();clearTouch()}}
+for(const prefix of ['menu','drive']){$(prefix+'chatform').onsubmit=e=>{e.preventDefault();const input=$(prefix+'chatinput');if(!lobby.view().chat){setChatNotice('Server has not enabled chat yet. Reconnect after server update.');return}if(lobby.sendChat(input.value)){input.value='';setChatNotice('')}else setChatNotice('Message not sent · check connection or slow down.')};$(prefix+'chatinput').onfocus=()=>{keys.clear();clearTouch()}}
 $('drivechatinput').addEventListener('keydown',e=>{if(e.code==='Escape'){e.preventDefault();$('drivechatclose').click()}});
 
 function connectLobby(kind){if(lobby.view().role)return;if(kind==='host')lobby.host($('lobbynick').value);else lobby.join($('lobbynick').value,$('lobbyinput').value)}
@@ -498,7 +498,7 @@ $('lobbyinvite').onclick=async()=>{if(!lobby.view().connected)return;const u=new
 $('lobbydrive').onclick=()=>{if(!lobby.view().connected||startPending)return;closeLobbyPanel();start(false,true)};
 function makeTag(){const tag=document.createElement('div');tag.className='player-tag';tag.hidden=true;const name=document.createElement('b'),distance=document.createElement('small');tag.append(name,distance);$('playertags').append(tag);return {tag,name,distance}}
 function dropRemote(id){const remote=remoteCars.get(id);if(!remote)return;remote.loader.clear();scene.remove(remote.rig.g);remote.label.tag.remove();remoteCars.delete(id)}
-function hideOnlineHud(){onlineRaceState=null;onlineRaceId='';lastRacePacket=null;race=null;checkpoint.visible=false;$('onlinerace').hidden=true;$('racestatus').textContent='';$('drivechatbutton').hidden=true;$('drivechat').hidden=true;$('drivechatinput').blur();$('drivechatbutton').textContent='CHAT · T';$('onlinepanel').hidden=true;$('playertags').hidden=true;$('onlinetoasts').hidden=true;$('friendnav').hidden=true;for(const row of sessionRows.values())row.el.remove();sessionRows.clear();$('onlinetoasts').replaceChildren();trackedPlayer=null}
+function hideOnlineHud(){$('raceinvite').hidden=true;onlineRaceState=null;onlineRaceId='';lastRacePacket=null;race=null;checkpoint.visible=false;$('onlinerace').hidden=true;$('racestatus').textContent='';$('drivechatbutton').hidden=true;$('drivechat').hidden=true;$('drivechatinput').blur();$('drivechatbutton').textContent='CHAT · T';$('onlinepanel').hidden=true;$('playertags').hidden=true;$('onlinetoasts').hidden=true;$('friendnav').hidden=true;for(const row of sessionRows.values())row.el.remove();sessionRows.clear();$('onlinetoasts').replaceChildren();trackedPlayer=null}
 function toastPlayer(p){const el=document.createElement('div');el.className='online-toast';el.textContent=p.name+(p.joined?' joined the session':' left the session');$('onlinetoasts').append(el);while($('onlinetoasts').children.length>3)$('onlinetoasts').firstElementChild.remove();setTimeout(()=>el.remove(),4000)}
 function refreshOnlineHud(v,force=false){
  const key=JSON.stringify(v.players.map(p=>p.id));
@@ -524,10 +524,12 @@ function updatePlayerTags(){
 }
 $('onlinepaneltoggle').onclick=()=>{const open=$('onlinepaneltoggle').getAttribute('aria-expanded')==='true';$('onlinepaneltoggle').setAttribute('aria-expanded',String(!open));$('onlinepanelbody').hidden=open};
 function clearRemoteCars(){for(const id of remoteCars.keys())dropRemote(id);onlineContacts=[]}
-function requestOnlineRace(){const v=lobby.view();if(!onlineRun||!v.racing||v.role!=='host')return;if($('onlinerace').disabled)return;if(!lobby.startRace())$('racestatus').textContent='Unable to start race';}
+function requestOnlineRace(){const v=lobby.view();if(!onlineRun||!v.challenges||$('onlinerace').disabled)return;if(!lobby.startRace())$('racestatus').textContent='Unable to send challenge';else $('racestatus').textContent='Sending challenge…'}
 $('onlinerace').onclick=requestOnlineRace;
+$('raceaccept').onclick=()=>lobby.answerRace(true);$('racedecline').onclick=()=>lobby.answerRace(false);$('racecancel').onclick=()=>lobby.cancelRace();
+function renderRaceInvite(v){const invite=v.invite,entry=invite?.answers.find(a=>a.id===v.localId),panel=$('raceinvite');panel.hidden=!onlineRun||!entry;if(panel.hidden)return;const initiator=invite.creator===v.localId,who=v.players.find(p=>p.id===invite.creator)?.name||'Driver';$('raceinvitetitle').textContent=initiator?'YOUR RACE CHALLENGE':who+' challenges you';$('raceinvitedetail').textContent='Cavalum Circuit · 8 checkpoints · '+Math.ceil(invite.remaining/1000)+'s';$('raceinviteprogress').textContent=invite.answers.map(a=>(v.players.find(p=>p.id===a.id)?.name||'Driver')+' · '+a.status.toUpperCase()).join(' / ');$('raceaccept').hidden=initiator||entry.status!=='pending';$('racedecline').hidden=initiator||entry.status!=='pending';$('racecancel').hidden=!initiator;}
 function syncOnlineRace(v){
- $('onlinerace').hidden=!onlineRun||!v.racing||v.role!=='host';$('onlinerace').disabled=!!v.race&&v.race.phase!=='finished'||v.players.filter(p=>p.state?.driving).length<2;
+ $('onlinerace').hidden=!onlineRun;$('onlinerace').disabled=!v.challenges||!!v.invite||!!v.race&&v.race.phase!=='finished'||v.players.filter(p=>p.state?.driving).length<2; $('onlinerace').title=!v.challenges?'Server update required':'Challenge players in this session';renderRaceInvite(v);
  const net=v.race,entry=net?.entries.find(e=>e.id===v.localId);if(!net||!entry||!onlineRun||net===lastRacePacket)return;lastRacePacket=net;
  if(onlineRaceId!==net.id){if(net.phase!=='countdown')return;onlineRaceId=net.id;reset();const g=gridPosition(entry.grid);pos.set(g.x,g.z);heading=g.h;fitCarGround(player,pos,heading);resetPresentation();acc=0;mode='online-race';race={idx:entry.idx,count:5,elapsed:0,finished:false,place:1};$('mode').textContent='CAVALUM ONLINE CIRCUIT';$('objective').textContent='GET READY';$('raceinfo').textContent='8 checkpoints · '+net.entries.length+' drivers';updateCheckpoint()}
  if(!race||onlineRaceId!==net.id)return;onlineRaceState=net;

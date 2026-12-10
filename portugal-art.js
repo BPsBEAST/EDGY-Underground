@@ -167,10 +167,10 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
  // Trees and small green spaces between roads and buildings; keep roads and collision margins open.
  let seed=91;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  // Exterior pine/oak woodland and terraced-looking rows on the surrounding hills.
- for(let i=0;i<(lowDetail?220:580);i++){
+ for(let i=0;i<580;i++){
   const x=-420+rnd()*1200,z=-420+rnd()*840;
   if(x>174&&x<226||x>-185&&x<545&&Math.abs(z)<185)continue;
-  tree(x,z,4.2+rnd()*5,scenicHeight(x,z)+surfaceHeight(x,z)+.12);
+  const h=4.2+rnd()*5;if(!lowDetail||i<220)tree(x,z,h,scenicHeight(x,z)+surfaceHeight(x,z)+.12);
  }
  const crop=mat(0x68774a,{roughness:1}),soil=mat(0x5a4b39);
  for(const [cx,cz] of [[-240,-90],[-255,120],[80,-255],[365,255],[610,-100],[610,130]]){
@@ -179,10 +179,10 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
    box(soil,x,y+.22,z,3.8,.20,4.7);box(crop,x,y+.55,z,1.5,.55,4.4);
   }
  }
- for(let i=0;i<(lowDetail?260:420);i++){
+ for(let i=0;i<420;i++){
   const x=-171+rnd()*702,z=-169+rnd()*338;
   if(x>173&&x<227||roadClearance(x,z)<3.5||PLOTS.some(p=>Math.abs(p.x-x)<p.w/2+4&&Math.abs(p.z-z)<p.d/2+4)||Math.hypot(x-360,z)<18)continue;
-  tree(x,z,3.3+rnd()*3);
+  tree(x,z,3.3+rnd()*3);colliders.push({x,z,w:.175,d:.175,kind:'tree'});
  }
  // Azulejo-style local name signs are mounted outside carriageways, facing the nearest road.
  for(const l of LANDMARKS){
