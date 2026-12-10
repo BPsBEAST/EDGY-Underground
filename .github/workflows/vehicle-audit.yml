@@ -11,6 +11,7 @@ on:
       - 'chassis-physics.mjs'
       - 'external-cars.js'
       - 'game.js'
+      - 'lobby.mjs'
       - 'mobile.mjs'
       - 'style.css'
       - 'city-layout.mjs'
@@ -46,6 +47,7 @@ jobs:
           node tests/vehicle-motion.test.mjs
           node tests/chassis-physics.test.mjs
           node tests/gt3-motion.test.mjs
+          node tests/lobby.test.mjs
       - name: Install browser and matching Three.js
         run: |
           npm install --no-save --ignore-scripts playwright@1.51.1 three@0.170.0

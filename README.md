@@ -215,3 +215,9 @@ All 11 current GLB JSON node and material trees have now been inspected. The R34
 - Unified city layout import, unchanged original GLBs, wheel rig, geometry, career save and map. No claimed FPS/loading speedup without measurements.
 
 Static city transforms are frozen after construction; dynamic vehicle, checkpoint and skid transforms remain live. High-DPI rendering adapts resolution only when frame rate falls below its target band.
+
+## v0.7.1 — Private online free roam (beta)
+- Private eight-character lobby codes, guest nicknames, up to four drivers, no accounts or Supabase. PeerJS 1.5.5 loads on demand; signaling uses its public cloud and WebRTC data channels. Connectivity depends on networks and signaling availability; no dedicated TURN guarantee.
+- Host relays validated car/position/heading/color state at 10 Hz. Remote vehicles interpolate and load original models only within 130 game units (unload at 170); map markers remain visible at distance. No remote collisions, shared racing, host migration, or shared career rewards.
+- Select your car before entering; host may leave the map for garage and return without closing the room. Leaving the room or closing host tab ends the session. Local free roam and races remain independent.
+- Protocol and simulated transport tests do not certify real cross-device WebRTC.
