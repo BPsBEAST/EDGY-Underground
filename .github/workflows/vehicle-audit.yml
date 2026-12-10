@@ -7,6 +7,7 @@ on:
       - 'assets/cars/**'
       - 'vehicle-rig.js'
       - 'vehicle-motion.mjs'
+      - 'vehicle-contact.mjs'
       - 'gt3-motion.mjs'
       - 'chassis-physics.mjs'
       - 'external-cars.js'

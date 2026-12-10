@@ -27,6 +27,11 @@ try{
  await row.click();await page.locator('#friendnav').waitFor();assert.equal(await page.locator('#friendname').textContent(),'GG');
  await page.locator('#maptoggle').click();await page.screenshot({path:resolve(dir,'online-map.png')});
  await page.locator('#maptoggle').click();await page.screenshot({path:resolve(dir,'online-driving.png')});
+ // Simulate a delayed packet placing another car directly inside the local car.
+ const original={...localState};friend.state={...friend.state,x:original.x,z:original.z,h:original.h};roster();
+ const deadline=Date.now()+12000;while(Date.now()<deadline&&Math.hypot(localState.x-original.x,localState.z-original.z)<1.5)await page.waitForTimeout(100);
+ assert.ok(Math.hypot(localState.x-original.x,localState.z-original.z)>=1.5,'stationary overlap was not separated');
+ await page.screenshot({path:resolve(dir,'online-contact-recovery.png')});
  friend=null;roster();await page.waitForFunction(()=>document.querySelector('#onlinecount').textContent==='1/4');
  await page.locator('.player-tag').waitFor({state:'detached'});await page.locator('#friendnav').waitFor({state:'hidden'});assert.match(await page.locator('#onlinetoasts').textContent(),/GG left/);
  await page.locator('#pause').click();await page.locator('#onlinepanel').waitFor({state:'hidden'});await page.locator('#menuchatlog').getByText('Hello crew').waitFor();await page.locator('#menuplayers').getByText('Pinto · YOU').waitFor();assert.deepEqual(errors,[]);
