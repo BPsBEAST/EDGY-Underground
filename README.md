@@ -245,3 +245,6 @@ HTML/CSS projected nameplates and distance up to 95 m, only while the real remot
 
 ## v0.7.9 — Session hub, private chat and auto-return camera
 Main menu session roster and room chat, shared with the T-key driving chat. Server-authorized sender identity, 180-character messages, per-sender rate limiting, room-only broadcast, client history capped at 50 and cleared when leaving. No database or retained server history. Requires Render redeploy; older relay servers advertise no chat capability. Four driving camera presets remain selectable; mouse drag orbit returns after 650 ms inactivity while scroll/pinch zoom is retained. Garage camera unchanged.
+
+## v0.8.0 — Online circuit & contact
+Street lamp/sign posts registered in static collision index, and client-side three-disc contact against nearby visible remote cars (not server-authoritative; latency can affect contact). Single HUD camera cycle button with icon; menu selector unchanged. Host may start eight-checkpoint Santa Marta circuit from driving HUD or R when at least two drivers are in the map. Server countdown, grid, checkpoint and finish timing based on reported vehicle positions; no career rewards, no anti-cheat authority over movement. Race participants are snapshotted at start, late joiners remain in free roam. Server update required.

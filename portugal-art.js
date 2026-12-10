@@ -82,7 +82,7 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
    for(const side of [-1,1]){
     const px=x+dz*(s.half+1.1)*side,pz=z-dx*(s.half+1.1)*side;
     if(px>174&&px<226||Math.abs(pz)>171||px<-171||px>531||STREETS.some(o=>o!==s&&streetDistance(px,pz,o)<o.half+2)||Math.hypot(px-360,pz)<17)continue;
-    box(iron,px,2.4,pz,.16,4.8,.16);box(lit,px,4.85,pz,.52,.24,.52);
+    box(iron,px,2.4,pz,.16,4.8,.16);box(lit,px,4.85,pz,.52,.24,.52);colliders.push({x:px,z:pz,w:.13,d:.13,kind:'pole'});
     if(!lowDetail||Math.round((px+pz)/8)%3===0){const glow=groundGlow(root,0xffcb87,px,pz,9,10,.23,surfaceHeight(px,pz)+.085);glow.rotation.set(-Math.PI/2,0,0);extraGlows.push(glow)}
    }
   });
@@ -119,7 +119,7 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
    }else if(kind==='market'){
     box(palette[2],x,2.1,z-d*.27,w,4.2,d*.46);box(red,x,4.25,z-d*.27,w+.35,.25,d*.50);box(glass,x,1.65,z-d*.035,w*.67,2.9,.12);colliders.push({x,z:z-d*.27,w:w/2+1.5,d:d*.23+1.5})
    }
-   const board=sign(name,kind==='market'?'#ffb86b':'#72def4',Math.min(10,w));board.position.set(x,plotY+2.8,z+d/2);root.add(board);box(iron,x,1.25,z+d/2,.15,2.5,.15);continue;
+   const board=sign(name,kind==='market'?'#ffb86b':'#72def4',Math.min(10,w));board.position.set(x,plotY+2.8,z+d/2);root.add(board);box(iron,x,1.25,z+d/2,.15,2.5,.15);colliders.push({x,z:z+d/2,w:.12,d:.12,kind:'pole'});continue;
   }
   if(kind==='chapel'){
    box(granite,x,-.65,z,w+1.2,1.6,d+1.2);box(paving,x,.08,z,w+2.2,.16,d+2.2);
