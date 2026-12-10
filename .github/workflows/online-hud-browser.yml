@@ -1,0 +1,35 @@
+name: Online HUD browser smoke
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'online-hud.mjs'
+      - 'game.js'
+      - 'index.html'
+      - 'style.css'
+      - 'tests/online-hud-browser.test.mjs'
+      - '.github/workflows/online-hud-browser.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.51.1 three@0.170.0
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 > /tmp/edgy-server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
+          node tests/online-hud-browser.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: online-hud
+          path: test-results/online-hud/
+          if-no-files-found: warn

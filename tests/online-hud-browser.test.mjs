@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {mkdir,readFile} from 'node:fs/promises';
+import {resolve,sep} from 'node:path';
+const dir=resolve('test-results/online-hud');await mkdir(dir,{recursive:true});
+const browser=await chromium.launch({headless:true,args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const page=await browser.newPage({viewport:{width:1280,height:800}});
+const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+const threeRoot=resolve('node_modules/three');
+await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**',async route=>{
+ const name=new URL(route.request().url()).pathname.split('/three@0.170.0/')[1],file=resolve(threeRoot,name);
+ if(!file.startsWith(threeRoot+sep))return route.abort();
+ try{await route.fulfill({body:await readFile(file),contentType:'text/javascript'})}catch{await route.abort()}
+});
+let channel,localState=null,friend={id:'remote-driver',name:'GG',state:{car:'s13',x:18,z:122,h:Math.PI/2,color:0x3877ea,driving:true}};
+function send(m){channel.send(JSON.stringify({v:1,...m}))}
+function roster(){send({type:'roster',code:'ABCD2345',host:'local-driver',players:[{id:'local-driver',name:'Pinto',state:localState},...(friend?[friend]:[])]})}
+await page.routeWebSocket('wss://edgy-underground-relay.onrender.com/ws',ws=>{channel=ws;ws.onMessage(raw=>{const m=JSON.parse(String(raw));if(m.type==='host'){send({type:'welcome',id:'local-driver',code:'ABCD2345',role:'host'});roster()}else if(m.type==='state'){localState=m.state;roster()}})});
+try{
+ await page.goto('http://127.0.0.1:8080/',{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>document.querySelector('#menuprofile')?.textContent?.length>0,{},{timeout:90000});
+ await page.locator('#lobbyopen').click();await page.locator('#lobbynick').fill('Pinto');await page.locator('#lobbycreate').click();
+ await page.locator('#lobbydrive').click();await page.locator('#onlinepanel').waitFor({state:'visible',timeout:90000});
+ await page.waitForFunction(()=>document.querySelector('#onlinecount').textContent==='2/4');
+ const row=page.locator('.online-player').filter({hasText:'GG'});await row.waitFor();assert.match(await row.textContent(),/Santa Marta City|Penafiel City/);
+ await page.locator('.player-tag').filter({hasText:'GG'}).waitFor({state:'visible',timeout:90000});
+ await row.click();await page.locator('#friendnav').waitFor();assert.equal(await page.locator('#friendname').textContent(),'GG');
+ await page.locator('#maptoggle').click();await page.screenshot({path:resolve(dir,'online-map.png')});
+ await page.locator('#maptoggle').click();await page.screenshot({path:resolve(dir,'online-driving.png')});
+ friend=null;roster();await page.waitForFunction(()=>document.querySelector('#onlinecount').textContent==='1/4');
+ await page.locator('.player-tag').waitFor({state:'detached'});await page.locator('#friendnav').waitFor({state:'hidden'});assert.match(await page.locator('#onlinetoasts').textContent(),/GG left/);
+ await page.locator('#pause').click();await page.locator('#onlinepanel').waitFor({state:'hidden'});assert.deepEqual(errors,[]);
+ console.log('Online HUD browser smoke passed with mocked relay.');
+}finally{await browser.close()}
