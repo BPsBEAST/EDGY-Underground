@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {createImpostor,advanceImpostor,impostorSnapshot} from '../impostor.mjs';
+const a={x:0,z:0,h:0},b={x:30,z:0,h:0},c={x:60,z:0,h:0};
+const drivers=new Map([['a',a],['b',b],['c',c]]);
+const g=createImpostor([...drivers.keys()],0,'round',()=>0);
+assert.equal(g.it,'a');assert.equal(impostorSnapshot(g,1000).phase,'countdown');
+b.x=2.2;advanceImpostor(g,6000,drivers);assert.equal(g.it,'a');
+advanceImpostor(g,8100,drivers);assert.equal(g.it,'b');assert.equal(g.tags,1);
+advanceImpostor(g,9000,drivers);assert.equal(g.it,'b');
+a.x=-30;c.x=4.4;advanceImpostor(g,11200,drivers);assert.equal(g.it,'c');
+drivers.delete('c');advanceImpostor(g,12000,drivers);assert.equal(g.it,'a');assert.equal(g.entries.find(e=>e.id==='c').left,true);
+advanceImpostor(g,125000,drivers);assert.equal(impostorSnapshot(g,125000).phase,'finished');assert.deepEqual(impostorSnapshot(g,125000).winners,['b']);
+console.log('Impostor contact, cooldown, departure and winner passed');

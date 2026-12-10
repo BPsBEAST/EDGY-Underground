@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {DISTRICTS,CITIES,BRIDGES,ROAD_X,ROAD_Z,WORLD,RIVER,cityAt,bridgeAt,worldBlocked,districtAt,discoverAt,blockHeight} from '../city-layout.mjs';
-assert.equal(DISTRICTS.length,8);
-assert.equal(new Set(DISTRICTS.map(d=>d.id)).size,8);
+assert.equal(DISTRICTS.length,12);
+assert.equal(new Set(DISTRICTS.map(d=>d.id)).size,12);
 assert.equal(cityAt(0).name,'Santa Marta City');
 assert.equal(cityAt(360).name,'Penafiel City');
-assert.equal(cityAt(200),null);
+assert.equal(cityAt(200),null);assert.equal(cityAt(720).name,'Santa Comba City');assert.equal(worldBlocked(720,0),false);
 const visited=new Set();
 assert.equal(discoverAt(0,120,visited),null);
 for(const d of DISTRICTS){
@@ -15,7 +15,7 @@ for(const d of DISTRICTS){
  assert.equal(discoverAt(x,z,visited),d);assert.equal(discoverAt(x,z,visited),null);
  assert.ok(blockHeight(d,0)>=d.height[0]);assert.ok(blockHeight(d,1)<=d.height[1]);
 }
-assert.equal(visited.size,8);
+assert.equal(visited.size,12);
 assert.equal(blockHeight(DISTRICTS[1],0,true),76);
 for(const b of BRIDGES){
  assert.equal(bridgeAt(200,b.z),b);
@@ -23,13 +23,13 @@ for(const b of BRIDGES){
  assert.equal(worldBlocked(200,b.z+11),true);
 }
 for(const z of [-175,-60,60,175])assert.equal(worldBlocked(200,z),true);
-assert.equal(worldBlocked(536,0),true);assert.equal(worldBlocked(-176,0),true);
+assert.equal(worldBlocked(896,0),true);assert.equal(worldBlocked(-176,0),true);
 for(const x of ROAD_X)for(let z=-175;z<=175;z++)assert.equal(worldBlocked(x,z),false);
 const oldRoute=[[0,120],[120,120],[120,0],[120,-120],[0,-120],[-120,-120],[-120,0],[-120,120],[0,120]];
 for(let i=1;i<oldRoute.length;i++)for(let j=0;j<=120;j++){
  const [x,z]=oldRoute[i-1].map((v,k)=>v+(oldRoute[i][k]-v)*j/120);assert.equal(worldBlocked(x,z),false);
 }
-console.log('Regional layout, eight landmarks, three bridges and original circuit checks passed.');
+console.log('Regional layout, twelve landmarks, three bridges and original circuit checks passed.');
 
 import {radarScale,radarView,radarProject,radarEdge} from '../radar.mjs';
 for(const heading of [0,Math.PI/2,Math.PI,3*Math.PI/2]){

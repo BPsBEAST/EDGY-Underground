@@ -20,7 +20,7 @@ try{
  await page.goto('http://127.0.0.1:8080/',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.querySelector('#menuprofile')?.textContent?.length>0,{},{timeout:90000});
  await page.locator('#lobbyopen').click();await page.locator('#lobbynick').fill('Pinto');await page.locator('#lobbycreate').click();
- await page.locator('#lobbydrive').click();await page.locator('#onlinepanel').waitFor({state:'visible',timeout:90000});await page.keyboard.press('t');await page.locator('#drivechatinput').click();await page.keyboard.type('Hello crew');assert.equal(await page.locator('#drivechatinput').inputValue(),'Hello crew');await page.keyboard.press('Enter');await page.locator('#drivechatlog').getByText('Hello crew').waitFor();await page.locator('#drivechatclose').click();
+ await page.locator('#lobbydrive').click();await page.locator('#onlinepanel').waitFor({state:'visible',timeout:90000});await page.keyboard.press('t');await page.locator('#drivechatinput').click();await page.keyboard.type('Hello crew');assert.equal(await page.locator('#drivechatinput').inputValue(),'Hello crew');await page.keyboard.press('Enter');await page.locator('#drivechatlog').getByText('Hello crew').waitFor();await page.locator('#drivechatclose').click();await page.locator('#chatfeed').getByText('Hello crew').waitFor();
  await page.waitForFunction(()=>document.querySelector('#onlinecount').textContent==='2/4');
  const row=page.locator('.online-player').filter({hasText:'GG'});await row.waitFor();assert.match(await row.textContent(),/Santa Marta City|Penafiel City/);
  await page.locator('.player-tag').filter({hasText:'GG'}).waitFor({state:'visible',timeout:90000});
@@ -35,7 +35,7 @@ try{
  const deadline=Date.now()+12000;while(Date.now()<deadline&&Math.hypot(localState.x-original.x,localState.z-original.z)<1.5)await page.waitForTimeout(100);
  assert.ok(Math.hypot(localState.x-original.x,localState.z-original.z)>=1.5,'stationary overlap was not separated');
  await page.screenshot({path:resolve(dir,'online-contact-recovery.png')});
- friend=null;roster();await page.waitForFunction(()=>document.querySelector('#onlinecount').textContent==='1/4');
+ friend.state={...friend.state,driving:false};roster();await page.locator('.player-tag').waitFor({state:'detached'});friend=null;roster();await page.waitForFunction(()=>document.querySelector('#onlinecount').textContent==='1/4');
  await page.locator('.player-tag').waitFor({state:'detached'});await page.locator('#friendnav').waitFor({state:'hidden'});assert.match(await page.locator('#onlinetoasts').textContent(),/GG left/);
  await page.locator('#pause').click();await page.locator('#onlinepanel').waitFor({state:'hidden'});await page.locator('#menuchatlog').getByText('Hello crew').waitFor();await page.locator('#menuplayers').getByText('Pinto · YOU').waitFor();assert.deepEqual(errors,[]);
  console.log('Online HUD browser smoke passed with mocked relay.');
