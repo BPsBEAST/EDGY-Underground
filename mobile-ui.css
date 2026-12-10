@@ -329,3 +329,12 @@ html.mobile #hud #drivechat{z-index:12}
  html.mobile #hud #touch .touchpedals{grid-template-columns:repeat(2,41px)}
 }
 @media(prefers-reduced-motion:reduce){html.mobile #hud .map{transition:none}}
+
+/* 0.8.9: readable navigation, on desktop as well as mobile. */
+#nav,#friendnav{border:1px solid #54798c77;border-radius:12px;background:#0b1524e8;box-shadow:0 4px 15px #0005}
+#nav .navarrow,#friendnav .navarrow{display:block;width:34px;height:34px;flex:none;color:var(--cyan);transform-origin:50% 50%;filter:drop-shadow(0 0 4px #32e7ff55)}
+#friendnav .navarrow{color:var(--player-color,#32e7ff)}
+#nav span{white-space:nowrap;letter-spacing:1px}
+html.mobile #hud #nav,html.mobile #hud #friendnav{padding:5px 9px;min-width:0;gap:3px}
+html.mobile #hud #nav .navarrow,html.mobile #hud #friendnav .navarrow{width:26px;height:26px}
+html.mobile #hud #nav span{font-size:13px;font-weight:800}
