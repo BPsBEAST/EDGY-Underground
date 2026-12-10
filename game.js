@@ -316,7 +316,7 @@ function hud(){const speed=vel.length()*3.6;
   const found=discoverStreet(pos.x,pos.y,cityVisited);
   if(found){discoveryMessage='DISCOVERED · '+found.name;discoveryUntil=clock+4}
   $('objective').textContent=location;
-  $('raceinfo').textContent=onlineRun?'LOBBY '+lobby.view().code+' · '+lobby.view().players.length+'/4 DRIVERS':clock<discoveryUntil?discoveryMessage:(bridge?RIVER.name:district.name)+' · '+cityVisited.size+'/'+DISTRICTS.length+' landmarks · R to race';
+  $('raceinfo').textContent=onlineRun?'LOBBY '+lobby.view().code+' · '+lobby.view().players.length+'/4 DRIVERS · '+(lobbyTransport==='relay'?'RELAY':'P2P'):clock<discoveryUntil?discoveryMessage:(bridge?RIVER.name:district.name)+' · '+cityVisited.size+'/'+DISTRICTS.length+' landmarks · R to race';
  }
  const score=$('driftscore');if(score)score.textContent=driftChain>0?'DRIFT +'+Math.floor(driftChain):'DRIFT SCORE · '+driftTotal;
  const nav=$('nav');if(nav){if(race&&!race.finished){const d=route[race.idx].clone().sub(pos);const a=angle(heading,Math.atan2(d.x,d.y));nav.hidden=false;nav.querySelector('i').style.transform='rotate('+(-a)+'rad)';nav.querySelector('span').textContent=Math.round(d.length())+' M'}else nav.hidden=true}
@@ -434,21 +434,24 @@ function onlineState(){const c=onlineVehicle(CARS,garage.state,onlineCarId);retu
 function renderLobby(v){
  $('lobbystatus').textContent=v.status;$('lobbyphase').textContent=v.connected?(v.role==='host'?'HOST · OPEN':'GUEST · CONNECTED'):v.role?(v.role==='guest'?'JOINING · ':'CREATING · ')+v.phase.toUpperCase():'OFFLINE';$('lobbycodeout').textContent=v.code||'—';$('lobbyplayers').replaceChildren();
  for(const p of v.players){const li=document.createElement('li');li.textContent=p.name+(p.id===v.localId?' · YOU':'')+(p.state?.driving?' · DRIVING':'');$('lobbyplayers').append(li)}
- $('relayurl').disabled=!!v.role;$('lobbycreate').disabled=!!v.role;$('lobbycreate').textContent=v.role==='host'?'HOSTING LOBBY':'CREATE LOBBY';$('lobbyjoin').textContent=v.role==='guest'&&!v.connected?'JOINING…':'JOIN';$('lobbyleave').textContent=v.role&&!v.connected?'CANCEL CONNECTION':'LEAVE LOBBY';$('lobbyjoin').disabled=!!v.role;$('lobbycopy').disabled=!v.connected;$('lobbyleave').disabled=!v.role;$('lobbydrive').disabled=!v.connected||startPending;
+ $('relayurl').disabled=!!v.role;$('lobbyinvite').disabled=!v.connected;$('connectionmode').textContent=v.role?(lobbyTransport==='relay'?'WEBSOCKET RELAY':'DIRECT P2P · EXPERIMENTAL'):relayInput.value.trim()?'RELAY CONFIGURED · NOT CONNECTED':'NO RELAY CONFIGURED · P2P ONLY';$('connectionwarning').hidden=!!relayInput.value.trim();$('lobbycreate').disabled=!!v.role;$('lobbycreate').textContent=v.role==='host'?'HOSTING LOBBY':'CREATE LOBBY';$('lobbyjoin').textContent=v.role==='guest'&&!v.connected?'JOINING…':'JOIN';$('lobbyleave').textContent=v.role&&!v.connected?'CANCEL CONNECTION':'LEAVE LOBBY';$('lobbyjoin').disabled=!!v.role;$('lobbycopy').disabled=!v.connected;$('lobbyleave').disabled=!v.role;$('lobbydrive').disabled=!v.connected||startPending;
  const selected=onlineVehicle(CARS,garage.state,onlineCarId);onlineSelect.value=selected.id;$('lobbycarstatus').textContent=garage.state.owned[selected.id]?'YOUR CAR · OWNED':'FREE LOAN CAR · ONLINE ONLY';
  $('lobbydrive').textContent=v.connected?'ENTER ONLINE FREE ROAM':'CONNECT TO LOBBY FIRST';
  if(onlineRun&&!v.connected){onlineRun=false;clearRemoteCars();menu()}
 }
 const relayInput=$('relayurl');relayInput.value=RELAY_URL;try{relayInput.value=RELAY_URL||localStorage.getItem('edgy-relay-url')||''}catch{}
+let lobbyTransport='p2p';const invitation=new URLSearchParams(location.search);const invitedCode=invitation.get('room');if(invitedCode&&/^[A-HJ-NP-Z2-9]{8}$/.test(invitedCode))$('lobbyinput').value=invitedCode;const invitedRelay=invitation.get('relay');if(invitation.get('transport')==='p2p')relayInput.value='';if(invitedRelay){try{const u=new URL(invitedRelay);if(u.protocol==='https:'&&!u.username&&!u.password&&u.pathname==='/'&&!u.search&&!u.hash){relayInput.value=u.origin;$('relaysettings').open=true}}catch{}}
+relayInput.addEventListener('input',()=>renderLobby(lobby.view()));
 const lobbyOptions={cars:carIds,getState:onlineState,onChange:renderLobby};let lobby=createLobby(lobbyOptions);
-function connectLobby(kind){if(lobby.view().role)return;const url=relayInput.value.trim();if(url){try{const u=new URL(url);if(u.protocol!=='https:'||u.username||u.password)throw Error();localStorage.setItem('edgy-relay-url',u.origin);lobby=createRelayLobby({...lobbyOptions,url:u.origin})}catch{$('lobbystatus').textContent='Enter a valid HTTPS relay URL';return}}else lobby=createLobby(lobbyOptions);if(kind==='host')lobby.host($('lobbynick').value);else lobby.join($('lobbynick').value,$('lobbyinput').value)}
+function connectLobby(kind){if(lobby.view().role)return;const url=relayInput.value.trim();if(url){try{const u=new URL(url);if(u.protocol!=='https:'||u.username||u.password)throw Error();try{localStorage.setItem('edgy-relay-url',u.origin)}catch{}relayInput.value=u.origin;lobbyTransport='relay';lobby=createRelayLobby({...lobbyOptions,url:u.origin})}catch{$('lobbystatus').textContent='Enter a valid HTTPS relay URL';return}}else{lobbyTransport='p2p';lobby=createLobby(lobbyOptions)}if(kind==='host')lobby.host($('lobbynick').value);else lobby.join($('lobbynick').value,$('lobbyinput').value)}
 function closeLobbyPanel(){$('lobby').hidden=true;$('menu').hidden=false}
-$('lobbyopen').onclick=()=>{$('menu').hidden=true;$('lobby').hidden=false;renderLobby(lobby.view())};
+$('lobbyopen').onclick=()=>{$('menu').hidden=true;$('lobby').hidden=false;renderLobby(lobby.view())};if(invitedCode){$('lobbyopen').click()}
 $('lobbyback').onclick=closeLobbyPanel;
 $('lobbycreate').onclick=()=>connectLobby('host');
 $('lobbyjoin').onclick=()=>connectLobby('guest');
 $('lobbyleave').onclick=()=>lobby.leave();
 $('lobbycopy').onclick=async()=>{try{await navigator.clipboard.writeText(lobby.view().code);$('lobbystatus').textContent='Code copied'}catch{$('lobbystatus').textContent='Select and copy the code above'}};
+$('lobbyinvite').onclick=async()=>{if(!lobby.view().connected)return;const u=new URL(location.pathname,location.origin);u.searchParams.set('room',lobby.view().code);if(lobbyTransport==='relay')u.searchParams.set('relay',relayInput.value);else u.searchParams.set('transport','p2p');try{await navigator.clipboard.writeText(u.href);$('lobbystatus').textContent='Invite link copied'}catch{$('lobbystatus').textContent=u.href}};
 $('lobbydrive').onclick=()=>{if(!lobby.view().connected||startPending)return;closeLobbyPanel();start(false,true)};
 function dropRemote(id){const remote=remoteCars.get(id);if(!remote)return;remote.loader.clear();scene.remove(remote.rig.g);remoteCars.delete(id)}
 function clearRemoteCars(){for(const id of remoteCars.keys())dropRemote(id)}

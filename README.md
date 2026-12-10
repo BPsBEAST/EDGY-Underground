@@ -230,3 +230,6 @@ Reliable ordered PeerJS data channel; retry guest hello every 750 ms until admis
 
 ## v0.7.4 — Optional WebSocket relay
 Deploy this repo as a Render web service using render.yaml (free instance, Frankfurt), or run npm install && npm start on a Node 22 host with HTTPS/WSS termination. Health endpoint /health, WebSocket /ws. After deployment, put the actual HTTPS origin in relay-config.mjs or enter it in CONNECTION SERVER on both clients. No database or credentials in browser. Empty URL keeps P2P available. Sessions are ephemeral, max 4 players, host departure closes room. Server is a prototype with bounded message size, rate and capacity. No active relay is provisioned by this commit; deployment and cross-network verification are required. Render free instances can sleep.
+
+## v0.7.5 — Explicit multiplayer transport and invitations
+Lobby and driving HUD show P2P versus WebSocket relay. Empty server configuration is explicitly identified; P2P is experimental. Copy invite link includes the room and relay origin, prefilled for the guest to review before joining. No automatic connection on link open. A public HTTPS relay is still required for cross-network play when P2P fails.

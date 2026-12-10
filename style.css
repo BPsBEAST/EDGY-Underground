@@ -193,3 +193,5 @@ html.mobile .radarinfo{display:none}
 #lobbyphase{font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cyan)}
 
 .relaysettings{font-size:11px;color:#91a7bc}.relaysettings summary{cursor:pointer;color:var(--cyan);letter-spacing:.5px;padding:5px 0}.relaysettings label,.relaysettings small{display:block;margin:6px 0}#lobby{align-items:safe center}
+
+.connectionmode{font-size:10px;font-weight:800;letter-spacing:1px;color:var(--cyan)}.lobbypanel .connectionwarning{font-size:11px;color:#ffcb73;border-left:2px solid #ffcb73;padding-left:9px}#lobbystatus{overflow-wrap:anywhere}
