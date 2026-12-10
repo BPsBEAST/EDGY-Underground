@@ -42,7 +42,7 @@ export function identifyWheels(root,length,width,id){
  const layout=WHEEL_LAYOUTS[id];
  root.updateMatrixWorld(true);
  let hasSkin=false;root.traverse(o=>{if(o.isSkinnedMesh||o.isBone)hasSkin=true});if(hasSkin)return [];
- if(id==='gt3rs'||id==='e46')return rigMergedWheels(root,length,width,id);
+ if(id==='gt3rs'||id==='e46'||id==='996')return rigMergedWheels(root,length,width,id);
  const plan=[];
  if(!layout)return identifyNamedWheels(root,length,width);
  for(const spec of layout){
@@ -106,7 +106,7 @@ function mountWheels(root,all){
  return all.map(({spin:parts,steer,c,s,slot,yaw})=>{
   const pivot=new T.Group(),axis=new T.Group(),spin=new T.Group();pivot.position.copy(c);axis.rotation.y=yaw;root.add(pivot);pivot.add(axis);axis.add(spin);root.updateMatrixWorld(true);
   for(const o of parts)spin.attach(o);for(const o of steer)pivot.attach(o);
-  return {pivot,spin,front:slot[0]==='F',radius:Math.max(.13,s.y/2),x:c.x,z:c.z,wheelbase,track,baseYaw:yaw};
+  return {pivot,spin,front:slot[0]==='F',radius:Math.max(.13,s.y/2),treadWidth:Math.min(.38,Math.max(.15,s.x)),x:c.x,z:c.z,wheelbase,track,baseYaw:yaw};
  });
 }
 
@@ -115,6 +115,8 @@ function mountWheels(root,all){
 // Tire1Mtl contains 4 tires; Paint1Mtl contains 4 individual rims;
 // Wheel01lf0161Mtl and Trim1Mtl are merged rotating rim details.
 // Caliper and hub materials follow steering/suspension but never spin.
+// 996 GLB fc12b8229238: seven rotating merged materials, four corners each; brake supports stay fixed to steering pivots.
+const TURBO_SPIN=new Set(['brakedisk','rim1','rim2','rim_bolts','rim_emblem','tire','tire_side']),TURBO_STEER=new Set(['suport']);
 const GT3_SPIN=new Set(['Tire1Mtl','Paint1Mtl','Wheel01lf0161Mtl','Trim1Mtl']);
 const GT3_STEER=new Set(['Caliperlf0011Mtl','Caliperlf0021Mtl','Paint2Mtl','Hub1Mtl']);
 function compactGeometry(geometry,indices){
@@ -131,9 +133,9 @@ function compactGeometry(geometry,indices){
  g.setIndex(remap);g.computeBoundingBox();g.computeBoundingSphere();return g;
 }
 function rigMergedWheels(root,length,width,id){
- const e46=id==='e46',spinMaterials=e46?new Set(['rubber.001','wheel_metal.002','brake_disc','nothing.']):GT3_SPIN,steerMaterials=e46?new Set(['brake_disc1']):GT3_STEER,tireMaterial=e46?'rubber.001':'Tire1Mtl';
+ const e46=id==='e46',turbo=id==='996',spinMaterials=turbo?TURBO_SPIN:e46?new Set(['rubber.001','wheel_metal.002','brake_disc','nothing.']):GT3_SPIN,steerMaterials=turbo?TURBO_STEER:e46?new Set(['brake_disc1']):GT3_STEER,tireMaterial=turbo?'tire':e46?'rubber.001':'Tire1Mtl';
  const selected=[];root.traverse(o=>{if(o.isMesh&&!Array.isArray(o.material)&&(spinMaterials.has(o.material?.name)||steerMaterials.has(o.material?.name)))selected.push(o)});
- if(e46){if(selected.length!==6||selected.filter(o=>o.material.name==='wheel_metal.002').length!==2||![...spinMaterials,...steerMaterials].every(n=>selected.some(o=>o.material.name===n)))return []}else if(selected.filter(o=>o.material.name==='Tire1Mtl').length!==1||selected.filter(o=>o.material.name==='Paint1Mtl').length!==4||!['Wheel01lf0161Mtl','Trim1Mtl','Caliperlf0011Mtl','Caliperlf0021Mtl','Paint2Mtl','Hub1Mtl'].every(n=>selected.some(o=>o.material.name===n)))return [];
+ if(turbo){if(selected.length!==8||![...spinMaterials,...steerMaterials].every(n=>selected.filter(o=>o.material.name===n).length===1))return []}else if(e46){if(selected.length!==6||selected.filter(o=>o.material.name==='wheel_metal.002').length!==2||![...spinMaterials,...steerMaterials].every(n=>selected.some(o=>o.material.name===n)))return []}else if(selected.filter(o=>o.material.name==='Tire1Mtl').length!==1||selected.filter(o=>o.material.name==='Paint1Mtl').length!==4||!['Wheel01lf0161Mtl','Trim1Mtl','Caliperlf0011Mtl','Caliperlf0021Mtl','Paint2Mtl','Hub1Mtl'].every(n=>selected.some(o=>o.material.name===n)))return [];
  const plans=Object.fromEntries(SLOTS.map(slot=>[slot,{slot,spin:[],steer:[],tire:null}]));
  const staged=[],vector=new T.Vector3();
  function reject(){for(const part of staged)part.mesh.geometry.dispose();return []}
@@ -157,7 +159,7 @@ function rigMergedWheels(root,length,width,id){
  }
  const all=SLOTS.map(slot=>plans[slot]);
  for(const plan of all){
-  if(!plan.tire||plan.spin.length!==4||plan.steer.length!==(e46?1:4))return reject();
+  if(!plan.tire||plan.spin.length!==(turbo?7:4)||plan.steer.length!==(e46||turbo?1:4))return reject();
   const {c,s}=plan.tire;if(classifyWheel({x:c.x,y:c.y,z:c.z,dx:s.x,dy:s.y,dz:s.z},length,width)!==plan.slot)return reject();
   plan.c=c;plan.s=s;plan.yaw=0;
   for(const part of staged.filter(p=>p.slot===plan.slot)){if(part.c.distanceTo(c)>.40||Math.max(part.s.x,part.s.y,part.s.z)>.90)return reject()}

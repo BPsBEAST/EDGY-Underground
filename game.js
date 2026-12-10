@@ -1,6 +1,6 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {setupGarage} from './garage.js?v=072';
-import {createExternalCars,warmVehicleLoader} from './external-cars.js?v=086';
+import {createExternalCars,warmVehicleLoader} from './external-cars.js?v=086b';
 import {CARS} from './career.js?v=053';
 import {stepLongitudinal,transmission} from './driving.js?v=086';
 import {DISTRICTS,districtAt,discoverAt,blockHeight,WORLD,RIVER,ROAD_X,ROAD_Z,BRIDGES,CITIES,cityAt,bridgeAt,worldBlocked} from './city-layout.mjs?v=086';

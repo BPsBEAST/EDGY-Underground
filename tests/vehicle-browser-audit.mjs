@@ -55,7 +55,7 @@ try{
    const spins=(await page.locator('#testhud').getAttribute('data-spin')||'').split(',').filter(Boolean).map(Number);
    assert(wheelCount===0||wheelCount===4,'Incomplete wheel set');
    if(wheelCount===4)assert(spins.length===4&&spins.every(Number.isFinite)&&spins.some(v=>Math.abs(v)>.001),'Wheel animation did not advance');
-   if(/E46/.test(name))assert(wheelCount===4&&spins.every(v=>Math.abs(v)>.001),'E46 must animate all four original wheels');
+   if(/E46|Turbo \(996\)/.test(name))assert(wheelCount===4&&spins.every(v=>Math.abs(v)>.001),name+' must animate all four original wheels');
    if(/GT3 RS/.test(name)){
     assert(wheelCount===4,'GT3 RS must have four original rigged wheels');
     const before=Number(await page.locator('#testhud').getAttribute('data-camera-yaw'));
