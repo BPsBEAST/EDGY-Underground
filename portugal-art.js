@@ -177,7 +177,7 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
     box(red,x,base+2.55,z+front*(d/2+.56),w*.77,.16,1.1);
     const names=['CAFÉ CAVALUM','AUTO SPORT','BAR NEON','PIZZA EXPRESS','GARAGE 24H','LOJA CENTRAL'];
     const board=sign(names[i%names.length],'#'+color.toString(16).padStart(6,'0'),w*.62);board.position.set(x,plotY+base+2.93,zface+front*.21);board.scale.y=.39;root.add(board);
-    const nr=nearestRoad(x,z);if(Math.hypot(nr.x-x,nr.z-z)<22){const glow=groundGlow(root,color,nr.x,nr.z,9,17,.32,surfaceHeight(nr.x,nr.z)+.15);extraGlows.push(glow);lightSources.push({x:nr.x,z:nr.z,y:surfaceHeight(nr.x,nr.z)+3,color})}
+    const nr=nearestRoad(x,z);if(Math.hypot(nr.x-x,nr.z-z)<22){const glow=groundGlow(root,color,nr.x,nr.z,9,17,.32,surfaceHeight(nr.x,nr.z)+.15);extraGlows.push(glow);const reflection=groundGlow(root,color,nr.x,nr.z,3.8,13,.24,surfaceHeight(nr.x,nr.z)+.17);reflection.rotateZ(Math.atan2(nr.dx,nr.dz));extraGlows.push(reflection);lightSources.push({x:nr.x,z:nr.z,y:surfaceHeight(nr.x,nr.z)+3,color})}
    }
    if(kind==='apartment'&&i%3===0){const accent=i%2?neonBlue:neonPink;box(accent,x-w*.42,base+h*.55,z+front*(d/2+.16),.075,h*.76,.12);box(accent,x,base+h+.18,z+front*(d/2+.25),w*.88,.06,.10)}
   }
@@ -235,7 +235,7 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
   }
  }
  // Signals at major four-way Santa Marta junctions, never on a roundabout island.
- const signalRed=mat(0xff3345,{emissive:0xff1828,emissiveIntensity:2.6}),signalGreen=mat(0x40f28d,{emissive:0x0dcb60,emissiveIntensity:2.4}),signalAmber=mat(0xffbd3d,{emissive:0xff9812,emissiveIntensity:2}),signalDark=mat(0x182228);
+ const signalRed=mat(0xff3345,{emissive:0xff1828,emissiveIntensity:2.6}),signalGreen=mat(0x40f28d,{emissive:0x0dcb60,emissiveIntensity:2.4}),signalDark=mat(0x182228);
  for(const junction of [[-120,0],[0,0],[120,0],[0,-120]])for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
   const q=approachSignal(junction,dx,dz,10,(x,z)=>shoulder(x,z,3));if(!q)continue;const {x,z,heading}=q,nx=Math.sin(heading),nz=Math.cos(heading);reserve(x,z,.11,'signal');
   box(iron,x,1.85,z,.18,3.7,.18);box(iron,x,3.60,z,.43,.98,.30,heading);
@@ -247,7 +247,7 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
  // Small pools of local light use a fixed number of point lights, relocated near the player.
  const lightPool=Array.from({length:3},()=>{const l=new T.PointLight(0xffbb77,0,18,2);scene.add(l);return l});
  let lastLightX=Infinity,lastLightZ=Infinity,lowLights=false;
- function updateLights(x,z){if(Math.hypot(x-lastLightX,z-lastLightZ)<4)return;lastLightX=x;lastLightZ=z;const nearest=lightSources.map(p=>({p,d:(p.x-x)**2+(p.z-z)**2})).filter(q=>q.d<38**2).sort((a,b)=>a.d-b.d);for(let i=0;i<lightPool.length;i++){const l=lightPool[i],p=nearest[i]?.p;if(p&&(!lowLights||i===0)){l.position.set(p.x,p.y,p.z);l.color.setHex(p.color);l.intensity=55;l.updateMatrix();l.updateMatrixWorld(true)}else l.intensity=0}}
+ function updateLights(x,z){if(Math.hypot(x-lastLightX,z-lastLightZ)<4)return;lastLightX=x;lastLightZ=z;const nearest=lightSources.map(p=>({p,d:(p.x-x)**2+(p.z-z)**2})).filter(q=>q.d<38**2).sort((a,b)=>a.d-b.d);for(let i=0;i<lightPool.length;i++){const l=lightPool[i],p=nearest[i]?.p;if(p&&(!lowLights||i===0)){l.position.set(p.x,p.y,p.z);l.color.setHex(p.color);l.intensity=55;l.matrixWorldAutoUpdate=true;l.updateMatrix();l.updateMatrixWorld(true)}else l.intensity=0}}
  for(const {geo,m,matrices} of batches.values()){
   const mesh=new T.InstancedMesh(geo,m,matrices.length);matrices.forEach((v,i)=>mesh.setMatrixAt(i,v));mesh.instanceMatrix.needsUpdate=true;root.add(mesh)
  }
