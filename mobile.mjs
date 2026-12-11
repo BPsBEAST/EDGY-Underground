@@ -18,5 +18,6 @@ export class TouchKeys{
  press(id,key){this.pointers.set(id,key)}
  release(id){this.pointers.delete(id)}
  clear(){this.pointers.clear()}
+ reconcileTouches(ids){const active=new Set(Array.from(ids,id=>'touch-'+id));for(const id of this.pointers.keys())if(typeof id==='string'&&id.startsWith('touch-')&&!active.has(id))this.pointers.delete(id)}
  has(key){for(const value of this.pointers.values())if(value===key)return true;return false}
 }
