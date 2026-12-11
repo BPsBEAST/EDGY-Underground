@@ -92,7 +92,7 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
  const rr=ROUNDABOUT;add(cylinder,asphalt,rr.x,.066,rr.z,rr.radius*2,.025,rr.radius*2);
  add(cylinder,stone,rr.x,.16,rr.z,rr.island*2,.3,rr.island*2);
  add(cylinder,green,rr.x,.33,rr.z,rr.island*1.7,.12,rr.island*1.7);
- colliders.push({x:rr.x,z:rr.z,w:rr.island+1,d:rr.island+1});
+ colliders.push({x:rr.x,z:rr.z,w:rr.island,d:rr.island,radius:rr.island,margin:0,kind:'roundabout'});
  function tree(x,z,h=5,y=surfaceHeight(x,z)){
   rawBox(trunk,x,y+h*.25,z,.35,h*.5,.35);add(crown,green,x,y+h*.72,z,h*.68,h*.8,h*.68);add(crown,green2,x+.7,y+h*.80,z-.4,h*.45,h*.55,h*.45);
  }
@@ -120,7 +120,7 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
     box(blue,x,4.35,z,w*.92,.28,d*.62);box(trim,x,4.12,z,w*.92,.12,d*.62);
     for(const k of [-1,1]){box(iron,x+k*w*.34,2,z,.24,4,.24);box(trim,x+k*w*.23,.85,z,1.05,1.7,.65);box(blue,x+k*w*.23,1.15,z+.35,.65,.42,.08);colliders.push({x:x+k*w*.23,z,w:.9,d:.8},{x:x+k*w*.34,z,w:.45,d:.45})}
    }else if(kind==='market'){
-    box(palette[2],x,2.1,z-d*.27,w,4.2,d*.46);box(red,x,4.25,z-d*.27,w+.35,.25,d*.50);box(glass,x,1.65,z-d*.035,w*.67,2.9,.12);colliders.push({x,z:z-d*.27,w:w/2+1.5,d:d*.23+1.5})
+    box(palette[2],x,2.1,z-d*.27,w,4.2,d*.46);box(red,x,4.25,z-d*.27,w+.35,.25,d*.50);box(glass,x,1.65,z-d*.035,w*.67,2.9,.12);colliders.push({x,z:z-d*.27,w:w/2,d:d*.23,margin:0,kind:'building'})
    }
    const board=sign(name,kind==='market'?'#ffb86b':'#72def4',Math.min(10,w));board.position.set(x,plotY+2.8,z+d/2);root.add(board);box(iron,x,1.25,z+d/2,.15,2.5,.15);colliders.push({x,z:z+d/2,w:.12,d:.12,kind:'pole'});continue;
   }
@@ -132,12 +132,12 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
    box(iron,tx,11.65,tz,.15,.9,.15);box(iron,tx,11.76,tz,.70,.13,.15);
    box(granite,x,1.65,z+d/2+.1,2,3.3,.22);box(door,x,1.36,z+d/2+.24,1.5,2.72,.1);
    for(const s of [-1,1]){box(trim,x+s*w*.32,3.1,z+d/2+.07,1.1,1.85,.16);box(lit,x+s*w*.32,3.1,z+d/2+.18,.78,1.45,.08)}
-   colliders.push({x,z,w:w/2+1.5,d:d/2+1.5});continue;
+   colliders.push({x,z,w:w/2,d:d/2,margin:0,kind:'building'});continue;
   }
   box(granite,x,-.65,z,w+1.2,1.6,d+1.2);box(paving,x,.08,z,w+2.2,.16,d+2.2);
   box(kind==='workshop'?stone:palette[p.color],x,base+h/2,z,w,h,d);
   box(granite,x,base+.30,z,w+.14,.60,d+.14);
-  colliders.push({x,z,w:w/2+1.5,d:d/2+1.5});
+  colliders.push({x,z,w:w/2,d:d/2,margin:0,kind:'building'});
   const roofH=kind==='workshop'?1.5:Math.min(3.1,w*.26);
   if(kind==='apartment'){
    box(trim,x,base+h+.18,z,w+.45,.35,d+.45);box(stone,x,base+h+.64,z,w*.55,.6,d*.48);
