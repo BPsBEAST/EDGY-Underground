@@ -1,3 +1,4 @@
+import {roadStyle,buildingStyle,stripAllowed} from './world-detail.mjs?v=095';
 import {safeShoulder,approachSignal} from './street-furniture.mjs?v=094';
 import {worldBlocked} from './city-layout.mjs?v=086';
 import {STREETS,ROUNDABOUT,PLOTS,LANDMARKS,roadClearance,streetDistance,nearestRoad,scenicHeight,surfaceHeight,gradeAt,regionalRoad} from './portugal-layout.mjs?v=093';
@@ -11,9 +12,23 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
  const reserve=(x,z,r=.14,kind='pole')=>{furniture.push({x,z,kind});colliders.push({x,z,w:r,d:r,kind})};
  const batches=new Map(),tmp=new T.Object3D();
  const cube=new T.BoxGeometry(1,1,1),cylinder=new T.CylinderGeometry(.5,.5,1,12),crown=new T.IcosahedronGeometry(.5,1);
- const palette=[0xd9c7a6,0xcdb89a,0xd7d3c4,0xb7c4c6,0xd3a4a0,0xbfc4a9].map(c=>mat(c));
- const tile=[0x9b4835,0xa86442,0x743f34].map(c=>mat(c,{roughness:.9}));
- const stone=mat(0x85857e),granite=mat(0x676c6b),trim=mat(0xdcd6c7),iron=mat(0x303a3e,{metalness:.6}),glass=mat(0x263e50,{metalness:.3,roughness:.3}),lit=mat(0xffcc88,{emissive:0xd9a45a,emissiveIntensity:.75}),door=mat(0x36443c),green=mat(0x3c563f),green2=mat(0x526447),trunk=mat(0x54443b),paving=mat(0xaaa79c),roadSide=mat(0x77766f),red=mat(0xa93d31),blue=mat(0x316393);
+ // Shared procedural materials: no external textures or additional network requests.
+ function surfaceTexture(kind){
+  const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');let seed=kind==='tile'?78:kind==='stone'?39:91;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  ctx.fillStyle='#d5d5d5';ctx.fillRect(0,0,256,256);
+  if(kind==='tile'){for(let y=0;y<256;y+=16){ctx.fillStyle='#828282';ctx.fillRect(0,y,256,2);for(let x=-8;x<256;x+=16){const xx=x+(y%32?8:0);ctx.fillStyle='rgb('+Array(3).fill(170+Math.floor(rnd()*65)).join(',')+')';ctx.fillRect(xx+1,y+2,14,13);ctx.fillStyle='#f0f0f0';ctx.fillRect(xx+2,y+2,2,12)}}}
+  if(kind==='stone'){for(let y=0;y<256;y+=32){for(let x=-32;x<256;x+=48){const xx=x+(y%64?24:0),v=130+Math.floor(rnd()*75);ctx.fillStyle='rgb('+[v,v,v].join(',')+')';ctx.fillRect(xx+1,y+1,46,30)}ctx.strokeStyle='#777';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(256,y);ctx.stroke()}}
+  const pixels=ctx.getImageData(0,0,256,256);for(let i=0;i<pixels.data.length;i+=4){const n=(rnd()-.5)*(kind==='plaster'?29:18);for(let j=0;j<3;j++)pixels.data[i+j]+=n}ctx.putImageData(pixels,0,0);
+  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
+ }
+ const plasterTex=surfaceTexture('plaster'),roofTex=surfaceTexture('tile'),stoneTex=surfaceTexture('stone');
+ const palette=[0xd9c7a6,0xcdb89a,0xd7d3c4,0xb7c4c6,0xd3a4a0,0xbfc4a9].map(c=>mat(c,{map:plasterTex,roughness:.89}));
+ const oldWalls=[0xd5c0a3,0xb3a99b,0xd2d0bb,0xbba09a].map(c=>mat(c,{map:plasterTex,roughness:.93}));
+ const ruralWalls=[0xa9a397,0xb9b5a6,0xc3b89e,0xd2c6af].map(c=>mat(c,{map:plasterTex,roughness:1}));
+ const modernWalls=[0x697d8b,0x9aaab0,0x566976,0xb4b9bd].map(c=>mat(c,{map:plasterTex,roughness:.63}));
+ const modernGlass=mat(0x263e53,{metalness:.4,roughness:.24}),coolWindow=mat(0xc8e5ff,{emissive:0x84b9dd,emissiveIntensity:.75}),shutters=[0x33584b,0x435f78,0x684039,0x52654e].map(c=>mat(c,{roughness:.86})),gutter=mat(0x4c5052,{metalness:.45,roughness:.48});
+ const tile=[0x9b4835,0xa86442,0x743f34].map(c=>mat(c,{roughness:.9,map:roofTex}));
+ const stone=mat(0x85857e),granite=mat(0x676c6b,{map:stoneTex,roughness:.94}),trim=mat(0xdcd6c7),iron=mat(0x303a3e,{metalness:.6}),glass=mat(0x263e50,{metalness:.3,roughness:.3}),lit=mat(0xffcc88,{emissive:0xd9a45a,emissiveIntensity:.75}),door=mat(0x36443c),green=mat(0x3c563f),green2=mat(0x526447),trunk=mat(0x54443b),paving=mat(0xaaa79c),roadSide=mat(0x77766f,{map:plasterTex,roughness:.95}),red=mat(0xa93d31),blue=mat(0x316393);
  const neonPink=mat(0xff3f98,{emissive:0xff1477,emissiveIntensity:2.1}),neonBlue=mat(0x4bddff,{emissive:0x159de7,emissiveIntensity:2}),neonWarm=mat(0xffcb80,{emissive:0xffa143,emissiveIntensity:1.75}),lampCool=mat(0xd0eeff,{emissive:0x89caff,emissiveIntensity:2.2}),lampWarm=mat(0xffdcad,{emissive:0xffad59,emissiveIntensity:2.2});
  const roofGeo=new T.BufferGeometry();
  roofGeo.setAttribute('position',new T.Float32BufferAttribute([
@@ -22,6 +37,7 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
  .5,0,-.5,.5,0,.5,0,1,.5, .5,0,-.5,0,1,.5,0,1,-.5,
  -.5,0,-.5,-.5,0,.5,.5,0,.5, -.5,0,-.5,.5,0,.5,.5,0,-.5
  ],3));roofGeo.computeVertexNormals();
+ const roofUV=[],rp=roofGeo.attributes.position;for(let i=0;i<rp.count;i++)roofUV.push((rp.getX(i)+.5)*2,(rp.getZ(i)+.5)*2+rp.getY(i));roofGeo.setAttribute('uv',new T.Float32BufferAttribute(roofUV,2));
  // Roof winding is outward; double-sided protects the small gable faces at oblique camera angles.
  tile.forEach(m=>{m.side=T.DoubleSide});
  function add(geo,m,x,y,z,w,h,d,ry=0){
@@ -70,22 +86,35 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
    remaining-=l;
   }
  }
+ // Terrain-following street details are merged by material to limit draw calls.
+ const detailBuffers=new Map(),curb=mat(0xb4b1a3,{roughness:.9}),walk=mat(0x85888a,{map:stoneTex,roughness:.94}),gravel=mat(0x66685f,{map:plasterTex,roughness:1}),paint=mat(0xc2c9cc,{roughness:.72}),drain=mat(0x303940,{metalness:.6,roughness:.62});
+ function strip(m,points,height){
+  let b=detailBuffers.get(m);if(!b){b={p:[],uv:[]};detailBuffers.set(m,b)}
+  for(const i of [0,1,2,0,2,3]){const [x,z]=points[i];b.p.push(x,surfaceHeight(x,z)+height,z);b.uv.push(x*.25,z*.25)}
+ }
+ function rect(x,z,dx,dz,offset,width,length){return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x+dz*(offset+u*width/2)+dx*v*length/2,z-dx*(offset+u*width/2)+dz*v*length/2])}
+ function safePaint(points,s){return points.every(([x,z])=>!worldBlocked(x,z)&&Math.hypot(x-ROUNDABOUT.x,z-ROUNDABOUT.z)>ROUNDABOUT.radius+1&&!STREETS.some(o=>o!==s&&streetDistance(x,z,o)<o.half+.5))}
  for(const s of STREETS){
-  // The straight trans-river deck is already built; sidewalk ribbons do not extend beyond its width.
-  ribbon(s,s.half+(s.id.startsWith('cross-')?1:1.4),.025,roadSide);
+  const style=roadStyle(s);
+  ribbon(s,s.half+.75,.025,style.kind==='rural'?gravel:roadSide);
   ribbon(s,s.half,.066,asphalt);
-  sample(s,10,(x,z,dx,dz)=>{
-   if(STREETS.some(o=>o!==s&&streetDistance(x,z,o)<o.half+2)||Math.hypot(x-ROUNDABOUT.x,z-ROUNDABOUT.z)<ROUNDABOUT.radius+2)return;
-   const a=Math.atan2(dx,dz);
-   function marking(px,pz,width,length){
-    const key=cube.uuid+':'+white.uuid;let batch=batches.get(key);if(!batch){batch={geo:cube,m:white,matrices:[]};batches.set(key,batch)}
-    tmp.position.set(px,surfaceHeight(px,pz)+.095,pz);
-    tmp.rotation.set(-Math.atan(gradeAt(px,pz,dx,dz)),a,Math.atan(gradeAt(px,pz,dz,-dx)),'YXZ');
-    tmp.scale.set(width,.016,length);tmp.updateMatrix();batch.matrices.push(tmp.matrix.clone())
-   }
-   marking(x,z,.13,regionalRoad(s.id)?5:s.half>6?4:2.6);
-   if(s.half>=7)for(const side of [-1,1])marking(x+dz*(s.half-.5)*side,z-dx*(s.half-.5)*side,.13,8.5);
+  sample(s,style.dashPeriod,(x,z,dx,dz)=>{
+   const offsets=style.lanes===4?[-s.half*.5,s.half*.5]:[0];
+   for(const offset of offsets){const p=rect(x,z,dx,dz,offset,.14,style.centerDash);if(safePaint(p,s))strip(paint,p,.106)}
   });
+  sample(s,3,(x,z,dx,dz)=>{
+   if(style.lanes===4)for(const offset of [-.16,.16]){const p=rect(x,z,dx,dz,offset,.11,3.04);if(safePaint(p,s))strip(paint,p,.106)}
+   if(style.edge)for(const side of [-1,1]){const p=rect(x,z,dx,dz,(s.half-.45)*side,.13,3.04);if(safePaint(p,s))strip(paint,p,.106)}
+  });
+  sample(s,3.5,(x,z,dx,dz)=>{
+   for(const side of [-1,1]){
+    const width=style.sidewalk||.8,offset=(s.half+.20+width/2)*side,p=rect(x,z,dx,dz,offset,width,3.55);
+    if(!stripAllowed(p,{clearance:roadClearance,blocked:worldBlocked,driveway:(x,z)=>nearDriveway(x,z)||inSpawnGarage(x,z,1)||z>=-180&&x>173&&x<227,minimum:.04,maximum:4.5}))continue;
+    strip(style.sidewalk?walk:gravel,p,style.sidewalk?.15:.07);
+    if(style.sidewalk){const edge=rect(x,z,dx,dz,(s.half+.16)*side,.20,3.55);if(stripAllowed(edge,{clearance:roadClearance,blocked:worldBlocked,driveway:nearDriveway,minimum:.025}))strip(curb,edge,.185)}
+   }
+  });
+  sample(s,28,(x,z,dx,dz)=>{if(!style.sidewalk)return;for(const side of [-1,1]){const p=rect(x,z,dx,dz,(s.half-.34)*side,.42,.55);if(safePaint(p,s))strip(drain,p,.108)}});
   sample(s,36,(x,z,dx,dz)=>{
    for(const side of [-1,1]){
     const px=x+dz*(s.half+1.65)*side,pz=z-dx*(s.half+1.65)*side;
@@ -116,7 +145,7 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
  for(const x of [19,381])for(let z=-533;z<-179;z+=8){box(granite,x,.49,z,.75,.98,8);box(stone,x,1.01,z,.95,.18,8)}
  for(let x=20;x<380;x+=8)box(granite,x,.55,-536,8,.99,.75);
  for(let i=0;i<PLOTS.length;i++){
-  const p=PLOTS[i],{x,z,w,d,floors,kind}=p,base=.18,h=floors*(kind==='workshop'?4.3:3.05),front=p.facing;plotY=surfaceHeight(x,z);
+  const p=PLOTS[i],{x,z,w,d,kind}=p,design=buildingStyle(p,i),floors=design.floors,base=.18,h=floors*(kind==='workshop'?4.3:3.05),front=p.facing;plotY=surfaceHeight(x,z);
   if(kind==='meet'||kind==='fuel'||kind==='market'){
    const nr=nearestRoad(x,z),dx=nr.x-x,dz=nr.z-z,dist=Math.hypot(dx,dz),ang=Math.atan2(dx,dz);
    // Flush apron and driveway; no building collider on the parking lot.
@@ -143,16 +172,19 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
    colliders.push({x,z,w:w/2,d:d/2,margin:0,kind:'building'});continue;
   }
   box(granite,x,-.65,z,w+1.2,1.6,d+1.2);box(paving,x,.08,z,w+2.2,.16,d+2.2);
-  box(kind==='workshop'?stone:palette[p.color],x,base+h/2,z,w,h,d);
-  box(granite,x,base+.30,z,w+.14,.60,d+.14);
+  box(kind==='workshop'?stone:design.modern?modernWalls[design.tone]:design.rural?ruralWalls[design.tone]:design.heritage?oldWalls[design.tone]:palette[p.color],x,base+h/2,z,w,h,d);
+  box(design.stoneBase?granite:stone,x,base+.36,z,w+.10,.72,d+.10);
   colliders.push({x,z,w:w/2,d:d/2,margin:0,kind:'building'});
   const roofH=kind==='workshop'?1.5:Math.min(3.1,w*.26);
-  if(kind==='apartment'){
-   box(trim,x,base+h+.18,z,w+.45,.35,d+.45);box(stone,x,base+h+.64,z,w*.55,.6,d*.48);
+  if(design.flatRoof){
+   box(trim,x,base+h+.18,z,w+.32,.35,d+.32);box(stone,x,base+h+.64,z,w*.45,.6,d*.38);
+   for(const k of [-1,1])box(gutter,x+k*w*.35,base+h+.6,z-d*.27,.85,.85,.7);
+   if(design.modern){for(const k of [-1,1])box(modernGlass,x+k*w*.31,base+h*.51,z+front*(d/2+.065),w*.12,h*.88,.12);for(let floor=1;floor<floors;floor++)box(trim,x,base+floor*3.05,z+front*(d/2+.11),w,.12,.19);}
   }else{
    groundRoof(roofGeo,tile[p.roof],x,base+h,z,w+.7,roofH,d+.65);
    box(tile[p.roof],x,base+h+roofH,z,.18,.18,d+.70);
    if(kind!=='workshop')box(granite,x+w*.25,base+h+roofH*.8,z-d*.22,.8,1.8,.8);
+   for(const k of [-1,1]){box(gutter,x+k*(w/2+.18),base+h+.05,z,.12,.13,d+.45);box(gutter,x+k*(w/2-.16),base+h*.48,z+front*(d/2+.09),.10,h*.94,.10)}
   }
   if(kind==='workshop'){
    for(const k of [-1,1]){box(iron,x+w*.24*k,base+1.8,z+front*(d/2+.07),w*.42,3.55,.16);box(trim,x+w*.24*k,base+3.68,z+front*(d/2+.13),w*.43,.18,.18)}
@@ -162,14 +194,15 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
     const wx=x+(n-(count-1)/2)*w/count,wy=base+1.62+f*3.05,wz=z+side*(d/2+.045);
     if(f===0&&n===0&&side===front){box(granite,wx,base+1.17,wz,1.42,2.35,.20);box(door,wx,base+1.06,wz+side*.12,1.10,2.12,.12);continue}
     const ww=kind==='shop'&&f===0?1.95:1.25,wh=f===0&&kind==='shop'?1.85:1.55;
-    box(trim,wx,wy,wz,ww+.24,wh+.24,.19);box((i+f+n)%4===0?lit:glass,wx,wy,wz+side*.105,ww,wh,.10);
-    box(iron,wx,wy,wz+side*.17,.07,wh,.045);box(trim,wx,wy-wh/2-.08,wz+side*.13,ww+.38,.12,.38);
+    box(trim,wx,wy,wz,ww+.24,wh+.24,.19);box((i*3+f*7+n*11+(side===front?1:0))%5<2?(design.warmWindows?lit:coolWindow):design.modern?modernGlass:glass,wx,wy,wz+side*.105,ww,wh,.10);
+    box(iron,wx,wy,wz+side*.17,.055,wh,.045);box(trim,wx,wy-wh/2-.08,wz+side*.13,ww+.26,.12,.25);
+    if(design.shutters&&kind!=='shop'&&((i+n+f)%3!==0)){for(const k of [-1,1]){const sx=wx+k*(ww/2+.21);box(shutters[design.tone],sx,wy,wz+side*.13,.32,wh,.07);for(let j=0;j<3;j++)box(gutter,sx,wy-wh*.32+j*wh*.32,wz+side*.18,.28,.027,.02)}}
     if(f>0&&(kind==='apartment'||(n+i)%3===0)){
-     box(stone,wx,wy-.88,wz+side*.55,ww+.46,.17,1.0);box(iron,wx,wy-.36,wz+side*1.04,ww+.46,.68,.055);
+     box(stone,wx,wy-.88,wz+side*.49,ww+.42,.17,.86);box(design.modern?modernGlass:iron,wx,wy-.39,wz+side*.85,ww+.38,.66,.055);box(iron,wx,wy-.06,wz+side*.85,ww+.42,.055,.07);if(!design.modern)for(const k of [-1,1])box(iron,wx+k*ww*.35,wy-.39,wz+side*.86,.045,.66,.055);
     }
    }
    for(const side of [-1,1])for(let f=0;f<floors;f++){
-    const wy=base+1.6+f*3.05;box(trim,x+side*(w/2+.055),wy,z, .18,1.8,1.35);box(glass,x+side*(w/2+.165),wy,z,.08,1.53,1.1)
+    const wy=base+1.6+f*3.05;for(const shift of [-.23,.23]){const zz=z+d*shift;box(trim,x+side*(w/2+.055),wy,zz,.12,1.8,1.25);box((i+f)%4===0?(design.warmWindows?lit:coolWindow):glass,x+side*(w/2+.13),wy,zz,.055,1.53,1.05)}
    }
    if(kind==='shop'){
     const accent=[neonPink,neonBlue,neonWarm][i%3],color=[0xff388e,0x39cfff,0xffb76a][i%3],zface=z+front*(d/2+.16);
@@ -240,14 +273,16 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
   const q=approachSignal(junction,dx,dz,10,(x,z)=>shoulder(x,z,3));if(!q)continue;const {x,z,heading}=q,nx=Math.sin(heading),nz=Math.cos(heading);reserve(x,z,.11,'signal');
   box(iron,x,1.85,z,.18,3.7,.18);box(iron,x,3.60,z,.43,.98,.30,heading);
   const go=dx!==0;for(const [yy,m] of [[3.92,go?signalDark:signalRed],[3.60,signalDark],[3.28,go?signalGreen:signalDark]])box(m,x+nx*.17,yy,z+nz*.17,.21,.21,.055,heading);
-  const rx=dz,rz=-dx,stopX=junction[0]-dx*12,stopZ=junction[1]-dz*12;
-  // Stop line on the approach lane only, not across the whole intersection.
-  box(white,stopX+rx*4,.103,stopZ+rz*4,7.4,.02,.22,Math.atan2(dx,dz));
+  const stopX=junction[0]-dx*15,stopZ=junction[1]-dz*15;
+  // Stop line before zebra crossing, each piece follows the terrain.
+  strip(paint,rect(stopX,stopZ,dx,dz,4.7,8.5,.24),.108);
+  for(let k=0;k<11;k++)strip(paint,rect(junction[0]-dx*12.7,junction[1]-dz*12.7,dx,dz,-8.5+k*1.7,.70,2.1),.109);
  }
  // Small pools of local light use a fixed number of point lights, relocated near the player.
  const lightPool=Array.from({length:3},()=>{const l=new T.PointLight(0xffbb77,0,18,2);scene.add(l);return l});
  let lastLightX=Infinity,lastLightZ=Infinity,lowLights=false;
  function updateLights(x,z){if(Math.hypot(x-lastLightX,z-lastLightZ)<4)return;lastLightX=x;lastLightZ=z;const nearest=lightSources.map(p=>({p,d:(p.x-x)**2+(p.z-z)**2})).filter(q=>q.d<38**2).sort((a,b)=>a.d-b.d);for(let i=0;i<lightPool.length;i++){const l=lightPool[i],p=nearest[i]?.p;if(p&&(!lowLights||i===0)){l.position.set(p.x,p.y,p.z);l.color.setHex(p.color);l.intensity=55;l.matrixWorldAutoUpdate=true;l.updateMatrix();l.updateMatrixWorld(true)}else l.intensity=0}}
+ for(const [m,b] of detailBuffers){if(!b.p.length)continue;const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(b.p,3));geo.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));geo.computeVertexNormals();m.side=T.DoubleSide;root.add(new T.Mesh(geo,m))}
  for(const {geo,m,matrices} of batches.values()){
   const mesh=new T.InstancedMesh(geo,m,matrices.length);matrices.forEach((v,i)=>mesh.setMatrixAt(i,v));mesh.instanceMatrix.needsUpdate=true;root.add(mesh)
  }
