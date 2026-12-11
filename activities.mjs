@@ -1,7 +1,7 @@
 // Single-player free-roam activities. All scores are computed from the simulation.
 export const ACTIVITIES=[
- {id:'marta-speed',type:'speed',name:'MIDNIGHT SPEED TRAP',city:'Santa Marta',color:'#36e9ff',icon:'S',points:[[-100,0],[-20,0]],radius:9,limit:20,tiers:[70,100,130]},
- {id:'penafiel-speed',type:'speed',name:'CAVALUM SPEED TRAP',city:'Penafiel',color:'#36e9ff',icon:'S',points:[[125,120],[232,120]],radius:9,limit:22,tiers:[85,115,145]},
+ {id:'marta-speed',type:'speed',name:'MIDNIGHT SPEED TRAP',city:'Santa Marta',color:'#36e9ff',icon:'V',points:[[-100,0],[-20,0]],radius:9,limit:20,tiers:[70,100,130]},
+ {id:'penafiel-speed',type:'speed',name:'CAVALUM SPEED TRAP',city:'Penafiel',color:'#36e9ff',icon:'V',points:[[125,120],[232,120]],radius:9,limit:22,tiers:[85,115,145]},
  {id:'marta-drift',type:'drift',name:'INDUSTRIAL DRIFT ZONE',city:'Santa Marta',color:'#b68aff',icon:'D',points:[[-120,0]],radius:40,limit:25,tiers:[250,600,1000]},
  {id:'comba-drift',type:'drift',name:'SERRA DRIFT ZONE',city:'Santa Comba',color:'#b68aff',icon:'D',points:[[121,-351]],radius:42,limit:25,tiers:[250,600,1000]},
  {id:'marta-trial',type:'trial',name:'HISTORIC TIME ATTACK',city:'Santa Marta',color:'#ff4ca8',icon:'T',points:[[0,-65],[0,-120],[120,-120],[120,0],[0,0]],radius:13,limit:60,tiers:[55,40,28]},
@@ -10,7 +10,7 @@ export const ACTIVITIES=[
 export const activityType=a=>a.type==='speed'?'SPEED TRAP':a.type==='drift'?'DRIFT ZONE':'TIME ATTACK';
 export function selectActivity(id){const event=ACTIVITIES.find(a=>a.id===id);return event?{event,phase:'approach',elapsed:0,idx:0,score:0,medal:0}:null}
 export function activityTarget(run){return run&&!['done','failed'].includes(run.phase)?run.event.points[run.idx]:null}
-export function activityMedal(event,score){return event.tiers.reduce((m,t)=>m+(event.type==='trial'?score<=t:score>=t?1:0),0)}
+export function activityMedal(event,score){return event.tiers.reduce((m,t)=>m+Number(event.type==='trial'?score<=t:score>=t),0)}
 export function activityReward(medal,previous=0){const level=Math.max(0,Math.min(3,Math.floor(medal))),prior=Math.max(0,Math.min(level,Math.floor(previous)));return {cash:Math.max(0,[0,1000,2200,4000][level]-[0,1000,2200,4000][prior]),rep:Math.max(0,[0,25,55,100][level]-[0,25,55,100][prior])}}
 export function tickActivity(run,{x,z,speed,drift=0,dt}){
  if(!run||!['approach','running'].includes(run.phase)||!Number.isFinite(dt)||dt<=0)return run;
