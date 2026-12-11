@@ -294,17 +294,17 @@ const mapTexture=document.createElement('canvas'),mapResolution=3;
 mapTexture.width=(WORLD.maxX-WORLD.minX)*mapResolution;mapTexture.height=(WORLD.maxZ-WORLD.minZ)*mapResolution;
 const mapInk=mapTexture.getContext('2d');
 mapInk.scale(mapResolution,mapResolution);mapInk.translate(-WORLD.minX,-WORLD.minZ);
-mapInk.fillStyle=isMobile?'#101e2b':'#19282b';mapInk.fillRect(WORLD.minX,WORLD.minZ,WORLD.maxX-WORLD.minX,WORLD.maxZ-WORLD.minZ);
-mapInk.fillStyle=isMobile?'#123e58':'#173e54';mapInk.fillRect(RIVER.west,-180,RIVER.east-RIVER.west,360);
-mapInk.strokeStyle=isMobile?'#37748c':'#417487';mapInk.lineWidth=1.1;for(const x of [RIVER.west,RIVER.east]){mapInk.beginPath();mapInk.moveTo(x,-180);mapInk.lineTo(x,180);mapInk.stroke()}
-mapInk.fillStyle=isMobile?'#0b1421':'#0c161b';mapInk.fillRect(-180,-540,200,360);mapInk.fillRect(380,-540,160,360);
-for(const p of PLOTS){mapInk.fillStyle=p.kind==='meet'||p.kind==='fuel'||p.kind==='market'?(isMobile?'#40566b':'#46534f'):(isMobile?'#243748':'#303e40');mapInk.fillRect(p.x-p.w/2,p.z-p.d/2,p.w,p.d)}
+mapInk.fillStyle='#101e2b';mapInk.fillRect(WORLD.minX,WORLD.minZ,WORLD.maxX-WORLD.minX,WORLD.maxZ-WORLD.minZ);
+mapInk.fillStyle='#123e58';mapInk.fillRect(RIVER.west,-180,RIVER.east-RIVER.west,360);
+mapInk.strokeStyle='#37748c';mapInk.lineWidth=1.1;for(const x of [RIVER.west,RIVER.east]){mapInk.beginPath();mapInk.moveTo(x,-180);mapInk.lineTo(x,180);mapInk.stroke()}
+mapInk.fillStyle='#0b1421';mapInk.fillRect(-180,-540,200,360);mapInk.fillRect(380,-540,160,360);
+for(const p of PLOTS){mapInk.fillStyle=p.kind==='meet'||p.kind==='fuel'||p.kind==='market'?'#40566b':'#243748';mapInk.fillRect(p.x-p.w/2,p.z-p.d/2,p.w,p.d)}
 mapInk.lineCap='round';mapInk.lineJoin='round';
 for(const outline of [true,false]){
- for(const s of STREETS){mapInk.strokeStyle=outline?(isMobile?'#080f1c':'#0c161b'):regionalRoad(s.id)?(isMobile?'#a7c3d2':'#9daeb4'):(isMobile?'#607c91':'#687b80');mapInk.lineWidth=s.half*2+(outline?2:0);mapInk.beginPath();s.points.forEach(([x,z],i)=>i?mapInk.lineTo(x,z):mapInk.moveTo(x,z));mapInk.stroke()}
+ for(const s of STREETS){mapInk.strokeStyle=outline?'#080f1c':regionalRoad(s.id)?'#a7c3d2':'#607c91';mapInk.lineWidth=s.half*2+(outline?2:0);mapInk.beginPath();s.points.forEach(([x,z],i)=>i?mapInk.lineTo(x,z):mapInk.moveTo(x,z));mapInk.stroke()}
 }
-mapInk.strokeStyle=isMobile?'#7898ab':'#819399';mapInk.lineWidth=ROUNDABOUT.radius-ROUNDABOUT.island;mapInk.beginPath();mapInk.arc(ROUNDABOUT.x,ROUNDABOUT.z,(ROUNDABOUT.radius+ROUNDABOUT.island)/2,0,TAU);mapInk.stroke();
-for(const b of BRIDGES){mapInk.strokeStyle=isMobile?'#b9dbe5':'#aabec3';mapInk.lineWidth=18;mapInk.beginPath();mapInk.moveTo(RIVER.west,b.z);mapInk.lineTo(RIVER.east,b.z);mapInk.stroke()}
+mapInk.strokeStyle='#7898ab';mapInk.lineWidth=ROUNDABOUT.radius-ROUNDABOUT.island;mapInk.beginPath();mapInk.arc(ROUNDABOUT.x,ROUNDABOUT.z,(ROUNDABOUT.radius+ROUNDABOUT.island)/2,0,TAU);mapInk.stroke();
+for(const b of BRIDGES){mapInk.strokeStyle='#b9dbe5';mapInk.lineWidth=18;mapInk.beginPath();mapInk.moveTo(RIVER.west,b.z);mapInk.lineTo(RIVER.east,b.z);mapInk.stroke()}
 function toggleRadar(){if(!running)return;setRadarOverview(!radarState.overview);if(isMobile&&radarState.overview)setOnlinePanel(false);drawMap()}
 $('maptoggle').onclick=toggleRadar;if(isMobile){radarCanvas.onclick=toggleRadar;radarCanvas.title='Tap to expand map'}
 function drawMap(){
@@ -312,12 +312,12 @@ function drawMap(){
  radarState.scale=lerp(radarState.scale,radarScale(vel.length()),1-Math.exp(-dt*3));
  const v=radarView({x:pos.x,z:pos.y,heading,scale:radarState.scale,width:w,height:h,world:WORLD,overview:radarState.overview});
  const project=(x,z)=>radarProject(v,x,z);
- ctx.clearRect(0,0,w,h);ctx.fillStyle=isMobile?'#0b1421':'#0c161b';ctx.fillRect(0,0,w,h);
+ ctx.clearRect(0,0,w,h);ctx.fillStyle='#0b1421';ctx.fillRect(0,0,w,h);
  ctx.save();ctx.translate(v.cx,v.cy);ctx.rotate(v.angle);ctx.scale(v.scale,v.scale);ctx.translate(-v.x,-v.z);
  ctx.drawImage(mapTexture,WORLD.minX,WORLD.minZ,WORLD.maxX-WORLD.minX,WORLD.maxZ-WORLD.minZ);
  if(race&&!race.finished){ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#40e6ff';ctx.lineWidth=3.5/v.scale;ctx.beginPath();route.slice(Math.max(0,race.idx-1)).forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()}
  ctx.restore();
- if(isMobile&&!radarState.overview){const shade=ctx.createRadialGradient(w/2,h/2,h*.2,w/2,h/2,w*.56);shade.addColorStop(0,'rgba(4,10,20,0)');shade.addColorStop(1,'rgba(4,10,20,.62)');ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);ctx.save();ctx.strokeStyle='rgba(151,213,233,.13)';ctx.lineWidth=1;for(const r of [h*.22,h*.43]){ctx.beginPath();ctx.arc(w/2,h/2,r,0,TAU);ctx.stroke()}ctx.restore()}
+ if(!radarState.overview){const shade=ctx.createRadialGradient(w/2,h/2,h*.2,w/2,h/2,w*.56);shade.addColorStop(0,'rgba(4,10,20,0)');shade.addColorStop(1,'rgba(4,10,20,.62)');ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);ctx.save();ctx.strokeStyle='rgba(151,213,233,.13)';ctx.lineWidth=1;for(const r of [h*.22,h*.43]){ctx.beginPath();ctx.arc(w/2,h/2,r,0,TAU);ctx.stroke()}ctx.restore()}
  function visible(x,y,pad=10){return x>=pad&&x<=w-pad&&y>=pad&&y<=h-pad}
  function marker(x,z,label,color){const [px,py]=project(x,z);if(!visible(px,py))return;ctx.fillStyle='#10212a';ctx.strokeStyle=color;ctx.lineWidth=1.8;ctx.beginPath();ctx.roundRect(px-8,py-8,16,16,4);ctx.fill();ctx.stroke();ctx.fillStyle=color;ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,px,py+.5)}
  for(const [p,label,color] of [[SPAWN_GARAGE,'S','#32e7ff'],[MEET,'P','#72def4'],[FUEL,'G','#7de6a8'],[MARKET,'M','#ffb86b']])if(p)marker(p.x,p.z,label,color);
