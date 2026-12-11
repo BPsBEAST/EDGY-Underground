@@ -6,10 +6,10 @@ import {CARS} from './career.js?v=093';
 import {stepLongitudinal,transmission} from './driving.js?v=086';
 import {DISTRICTS,districtAt,discoverAt,blockHeight,WORLD,RIVER,ROAD_X,ROAD_Z,BRIDGES,CITIES,cityAt,bridgeAt,worldBlocked} from './city-layout.mjs?v=086';
 import {STREETS,ROUNDABOUT,LANDMARKS,MEET,FUEL,MARKET,PLOTS,discoverStreet,surfaceHeight,gradeAt,regionalRoad,roadClearance,nearestRoad,segmentDistance} from './portugal-layout.mjs?v=093';
-import {buildPortugal} from './portugal-art.js?v=093b';
+import {buildPortugal} from './portugal-art.js?v=094';
 import {COURSE,COURSES,courseFor,gridPosition,checkpointRadius} from './online-race.mjs?v=089';
 import {carBox,moveBox,clearOfCars,recoverCar,chooseSpawn,carContact,contactImpulse} from './vehicle-contact.mjs?v=089';
-import {mobileDevice,renderProfile,TouchKeys} from './mobile.mjs?v=087';
+import {mobileDevice,renderProfile,TouchKeys} from './mobile.mjs?v=094';
 import {wheelSteer,wheelTravel,advanceSpin,damp} from './vehicle-motion.mjs?v=066';
 import {tireDynamics,springStep,chassisTargets,wheelSuspension,footprint,footprintBlocked,sweepMove,createCollisionIndex,recoverFootprint} from './chassis-physics.mjs?v=092';
 import {cameraPreset,orbitOffset} from './gt3-motion.mjs?v=068';
@@ -35,23 +35,23 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const TAU=Math.PI*2;
 let seed=17;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
-const scene=new T.Scene();scene.background=new T.Color(0x101324);scene.fog=new T.FogExp2(0x101324,.0038);
+const scene=new T.Scene();scene.background=new T.Color(0x081824);scene.fog=new T.FogExp2(0x10232e,.0030);
 const camera=new T.PerspectiveCamera(67,innerWidth/innerHeight,.5,520);
 const renderer=new T.WebGLRenderer({antialias:graphics.antialias,powerPreference:isMobile?'default':'high-performance'});
-renderer.setPixelRatio(renderRatio);renderer.setSize(innerWidth,innerHeight);camera.far=graphics.far;camera.updateProjectionMatrix();renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;$('world').appendChild(renderer.domElement);
-scene.add(new T.HemisphereLight(0x9caaff,0x42343e,2.1));const moon=new T.DirectionalLight(0xc5d5ff,2.0);moon.position.set(-80,120,60);scene.add(moon);
+renderer.setPixelRatio(renderRatio);renderer.setSize(innerWidth,innerHeight);camera.far=graphics.far;camera.updateProjectionMatrix();renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.16;$('world').appendChild(renderer.domElement);
+scene.add(new T.HemisphereLight(0x8db8df,0x342139,1.35));const moon=new T.DirectionalLight(0xa6c8ed,1.25);moon.position.set(-80,120,60);scene.add(moon);
 const mat=(color,extra={})=>new T.MeshStandardMaterial({color,...extra});
 function roadTexture(){
  const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');const data=x.createImageData(256,256);
- for(let i=0;i<data.data.length;i+=4){const n=35+Math.floor(rand()*18);data.data[i]=n;data.data[i+1]=n+3;data.data[i+2]=n+9;data.data[i+3]=255}
+ for(let i=0;i<data.data.length;i+=4){const px=(i/4)%256,pz=Math.floor(i/1024),n=38+Math.floor(rand()*19)+Math.floor(4*Math.sin(px*.14)*Math.cos(pz*.11));data.data[i]=n;data.data[i+1]=n+2;data.data[i+2]=n+5;data.data[i+3]=255}
  x.putImageData(data,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(28,28);t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;
 }
-const asphalt=mat(0xa6a6b0,{map:roadTexture(),roughness:.68,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}), sidewalk=mat(0x4d4d62), dark=mat(0x101320), white=mat(0xc3c7d7), yellow=mat(0xedae48);
+const asphalt=mat(0xa6a6b0,{map:roadTexture(),roughness:.32,metalness:.08,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}), sidewalk=mat(0x4d4d62), dark=mat(0x101320), white=mat(0xc3c7d7), yellow=mat(0xedae48);
 const neonC=mat(0x24d6ff,{emissive:0x18aaff,emissiveIntensity:2.6}),neonP=mat(0xfc37bb,{emissive:0xe814a9,emissiveIntensity:2.5}),warm=mat(0xffda9f,{emissive:0xff9a42,emissiveIntensity:1.6});
 const unit=new T.BoxGeometry(1,1,1);const colliders=[];
 function box(parent,m,w,h,d,x,y,z){const o=new T.Mesh(unit,m);o.scale.set(w,h,d);o.position.set(x,y,z);parent.add(o);return o}
 // Terrain mesh built by portugal-art; no flat slab to hide elevation.
-const riverMat=mat(0x163b57,{metalness:.48,roughness:.27,emissive:0x12304d,emissiveIntensity:.65});
+const riverMat=mat(0x112f40,{metalness:.55,roughness:.22,emissive:0x102a3e,emissiveIntensity:.5});
 box(scene,riverMat,40,.2,660,200,-1.7,150);
 const bank=mat(0x38414e),bridgeSteel=mat(0x596a80,{metalness:.6});
 for(const x of [180.35,219.65])box(scene,bank,.7,1.7,660,x,-.85,150);
@@ -94,9 +94,9 @@ for(const x of [177.5,222.5])for(const [lo,hi] of [[-178,-132],[-108,-12],[12,10
  for(let z=lo+5;z<hi;z+=15){box(scene,pole,.2,2.8,.2,x,1.4,z);box(scene,warm,.34,.2,.34,x,2.8,z);colliders.push({x,z,w:.15,d:.15,kind:'pole'})}
 }
 for(const x of [120,244]){const board=sign('SANTA COMBA CITY','#65d9ff',13);board.position.set(x,surfaceHeight(x,-198)+6,-198);scene.add(board)}
-const startSign=sign('MIDNIGHT CIRCUIT','#32e7ff',14);startSign.position.set(1,8,120);startSign.rotation.y=Math.PI/2;scene.add(startSign);for(const z of [108,132]){box(scene,pole,.35,8,.35,1,4,z);colliders.push({x:1,z,w:.2,d:.2,kind:'pole'})}
+const startSign=sign('MIDNIGHT CIRCUIT','#32e7ff',14);startSign.position.set(24,surfaceHeight(24,120)+7,120);startSign.rotation.y=Math.PI/2;scene.add(startSign);for(const z of [108,132]){if(roadClearance(24,z)>.65&&!inSpawnGarage(24,z,2)){box(scene,pole,.3,7,.3,24,surfaceHeight(24,z)+3.5,z);colliders.push({x:24,z,w:.15,d:.15,kind:'pole'})}}
 const collisionBodies=colliders.map(b=>({...b,margin:b.margin??0}));const collisionIndex=createCollisionIndex(collisionBodies);
-for(let i=0;i<12;i++)box(scene,i%2?dark:white,.8,.026,1.5,1,.032,111.75+i*1.5);
+for(let i=0;i<12;i++){const z=111.75+i*1.5;box(scene,i%2?dark:white,.8,.026,1.5,24,surfaceHeight(24,z)+.105,z)}
 // The map and its signs/lighting are static. Keep their already computed world matrices.
 scene.updateMatrixWorld(true);for(const root of scene.children)root.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false});
 let route=COURSE.map(([x,z])=>new T.Vector2(x,z));
@@ -227,21 +227,27 @@ function onKey(e,down){if(!down)keys.delete(e.code);if(!activityPanel.hidden){if
 addEventListener('keydown',e=>onKey(e,true));addEventListener('keyup',e=>onKey(e,false));addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)menu()});
 const touchButtons=[...document.querySelectorAll('[data-key]')];function syncTouch(){for(const b of touchButtons)b.classList.toggle('pressed',touchKeys.has(b.dataset.key))}
 function clearTouch(){touchKeys.clear();syncTouch()}
-// Touch inputs use non-passive touch handlers on the actual driving buttons.
-// This prevents Safari double-tap zoom and keeps independent fingers pressed.
+// One document-level touch lifecycle, including fingers released outside controls.
+const touchRoot=$('touch');
+function syncActiveTouches(e){touchKeys.reconcileTouches(Array.from(e.touches||[],t=>t.identifier));syncTouch()}
+document.addEventListener('touchstart',e=>{
+ syncActiveTouches(e);if(!running||!$('activitypanel').hidden||!$('drivechat').hidden)return;
+ let consumed=false;
+ for(const t of e.changedTouches){const b=t.target?.closest?.('#touch [data-key]');if(b&&!b.hidden){touchKeys.press('touch-'+t.identifier,b.dataset.key);consumed=true}}
+ if(consumed){e.preventDefault();syncTouch()}
+},{capture:true,passive:false});
+document.addEventListener('touchmove',e=>{syncActiveTouches(e);if(Array.from(e.touches).some(t=>touchKeys.pointers.has('touch-'+t.identifier)))e.preventDefault()},{capture:true,passive:false});
+for(const event of ['touchend','touchcancel'])document.addEventListener(event,e=>{let consumed=false;for(const t of e.changedTouches){const id='touch-'+t.identifier;if(touchKeys.pointers.has(id)){consumed=true;touchKeys.release(id)}}syncActiveTouches(e);if(consumed)e.preventDefault()},{capture:true,passive:false});
 for(const b of touchButtons){
- const key=b.dataset.key;
- b.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}touchKeys.press(e.pointerId,key);syncTouch()});
- for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,e=>{if(e.pointerType==='touch')return;touchKeys.release(e.pointerId);syncTouch()});
- b.addEventListener('touchstart',e=>{e.preventDefault();for(const t of e.changedTouches)touchKeys.press('touch-'+t.identifier,key);syncTouch()},{passive:false});
- b.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
- for(const ev of ['touchend','touchcancel'])b.addEventListener(ev,e=>{e.preventDefault();for(const t of e.changedTouches)touchKeys.release('touch-'+t.identifier);syncTouch()},{passive:false});
+ b.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||!running)return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}touchKeys.press(e.pointerId,b.dataset.key);syncTouch()});
+ b.addEventListener('lostpointercapture',e=>{if(e.pointerType!=='touch'){touchKeys.release(e.pointerId);syncTouch()}});
 }
-$('touch').addEventListener('dblclick',e=>e.preventDefault());
-for(const ev of ['gesturestart','gesturechange','gestureend'])$('touch').addEventListener(ev,e=>e.preventDefault(),{passive:false});
-addEventListener('pointerup',e=>{if(e.pointerType!=='touch'){touchKeys.release(e.pointerId);syncTouch()}});
-addEventListener('touchcancel',e=>{for(const t of e.changedTouches)touchKeys.release('touch-'+t.identifier);syncTouch()});
-addEventListener('blur',clearTouch);document.addEventListener('visibilitychange',clearTouch);document.addEventListener('contextmenu',e=>{if(e.target.closest('#touch,#carpreview'))e.preventDefault()});
+for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,e=>{if(e.pointerType!=='touch'){touchKeys.release(e.pointerId);syncTouch()}},{capture:true});
+touchRoot.addEventListener('dblclick',e=>e.preventDefault());
+for(const ev of ['gesturestart','gesturechange','gestureend'])touchRoot.addEventListener(ev,e=>{e.preventDefault();clearTouch()},{passive:false});
+for(const ev of ['blur','pagehide','orientationchange'])addEventListener(ev,clearTouch);
+document.addEventListener('visibilitychange',clearTouch);
+document.addEventListener('contextmenu',e=>{if(e.target.closest('#touch,#carpreview'))e.preventDefault()});
 $('touchreset').onclick=()=>{clearTouch();returnToSpawn()};$('touchrace').onclick=()=>{clearTouch();if(running&&!onlineRun)start(true)};
 const held=(...k)=>k.some(x=>keys.has(x)||touchKeys.has(x));
 $('sound').onclick=async()=>{try{if(!audio){const ctx=new AudioContext(),osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();osc.type='sawtooth';filter.type='lowpass';filter.frequency.value=250;gain.gain.value=0;osc.connect(filter).connect(gain).connect(ctx.destination);osc.start();audio={ctx,osc,gain,filter}}await audio.ctx.resume();soundOn=!soundOn;$('sound').textContent=soundOn?'SOUND ON':'SOUND OFF';$('sound').setAttribute('aria-pressed',String(soundOn));$('sound').setAttribute('aria-label',soundOn?'Sound on; toggle sound':'Sound off; toggle sound')}catch(e){$('sound').textContent='AUDIO UNAVAILABLE'}};
