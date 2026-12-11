@@ -71,6 +71,11 @@ export const STREETS=[
  road('comba-rua-mercado',5,[[121,-351],[152,-310],[190,-270],[244,-230]],true),
  road('comba-rua-serra',5,[[239,-480],[275,-429],[310,-385],[350,-350]],true),
  road('comba-rua-pinhal',5,[[241,-345],[280,-307],[320,-278],[350,-237]],true),
+ // New local roads connect existing junctions rather than ending in empty terrain.
+ road('comba-rua-das-vinhas',5.5,[[43,-465],[78,-426],[100,-384],[121,-351]],true),
+ road('comba-estrada-do-miradouro',5.5,[[122,-485],[158,-441],[194,-402],[241,-345]],true),
+ road('comba-rua-da-feira',5,[[48,-350],[79,-317],[91,-274],[120,-230]],true),
+ road('comba-estrada-florestal',5.5,[[239,-480],[203,-440],[191,-396],[121,-351]],true),
  road('comba-link-santa',9,[[120,-153],[116,-190],[120,-230]],true),
  road('comba-link-penafiel',9,[[244,-153],[250,-190],[244,-230]],true)
 ];
