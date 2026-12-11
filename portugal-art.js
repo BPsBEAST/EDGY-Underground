@@ -228,7 +228,7 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
   const board=sign(l.name.toUpperCase(),'#e8e5ce',7);board.position.set(px,surfaceHeight(px,pz)+2.55,pz);board.rotation.y=Math.atan2(nx,nz);root.add(board);box(iron,px,1.15,pz,.14,2.3,.14)
  }
  // Direction signs: snap to actual road shoulders and face approaching traffic.
- for(const [x,z,name] of [[-60,-120,'N106 · PENAFIEL'],[282,-111,'N106 · SANTA MARTA'],[414,-119,'VIA REGIONAL'],[120,-210,'SANTA COMBA CITY'],[244,-345,'SANTA COMBA CENTRO']]){
+ for(const [x,z,name] of [[-60,-120,'N106 · PENAFIEL'],[282,-111,'N106 · SANTA MARTA'],[414,-119,'VIA REGIONAL'],[120,-210,'SANTA COMBA CITY'],[244,-345,'SANTA COMBA CENTRO'],[148,120,'SANTA MARTA CITY'],[248,120,'PENAFIEL CITY'],[120,-230,'SANTA COMBA CITY']]){
   const r=nearestRoad(x,z),len=Math.hypot(r.dx,r.dz)||1;let placed=false;
   for(const shift of [0,5,-5,10,-10])for(const side of [1,-1]){if(placed)continue;const nx=r.dz/len*side,nz=-r.dx/len*side,px=r.x+r.dx/len*shift+nx*(r.street.half+2.3),pz=r.z+r.dz/len*shift+nz*(r.street.half+2.3);if(!shoulder(px,pz,3))continue;
    const board=sign(name,'#b5e8ff',6);board.position.set(px,surfaceHeight(px,pz)+3.3,pz);board.rotation.y=Math.atan2(r.dx,r.dz);root.add(board);box(iron,px,1.65,pz,.18,3.3,.18);reserve(px,pz,.10,'sign');placed=true;
