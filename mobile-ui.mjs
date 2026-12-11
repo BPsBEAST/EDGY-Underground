@@ -1,6 +1,14 @@
 // Mobile shell: existing game actions and DOM IDs remain the source of truth.
 const $=id=>document.getElementById(id);
 const menu=$('menu'),lobby=$('lobby');
+const guide=$('controlsguide'),guideOpen=$('controlsopen'),guideBack=$('controlsback');
+function closeControls(){if(guide.hidden)return;guide.hidden=true;guideOpen.setAttribute('aria-expanded','false');if(!menu.hidden&&menu.dataset.mobileView==='settings')guideOpen.focus({preventScroll:true})}
+guideOpen.setAttribute('aria-expanded','false');guideOpen.setAttribute('aria-controls','controlsguide');
+guideOpen.addEventListener('click',()=>{guide.hidden=false;guideOpen.setAttribute('aria-expanded','true');guideBack.focus({preventScroll:true})});
+guideBack.addEventListener('click',closeControls);
+document.addEventListener('keydown',e=>{if(e.code==='Escape'&&!guide.hidden){e.preventDefault();e.stopImmediatePropagation();closeControls()}},true);
+new MutationObserver(()=>{if(menu.hidden||menu.dataset.mobileView!=='settings')closeControls()}).observe(menu,{attributes:true,attributeFilter:['hidden','data-mobile-view']});
+
 function selectPage(root,attr,selector,value){
  root.dataset[attr]=value;
  for(const b of root.querySelectorAll(selector))b.setAttribute('aria-pressed',String(b.dataset[attr==='mobileView'?'menuView':'lobbyView']===value));
