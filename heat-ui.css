@@ -1,0 +1,148 @@
+
+/* EDGY / NIGHT SHIFT — original street-racing UI, 0.9.0. */
+:root{--heat-pink:#ff3b9d;--heat-cyan:#36e9ff;--heat-white:#f5f8ff;--heat-panel:#0b0f1b;--heat-muted:#9ca9bf;--heat-display:'Barlow Condensed',Impact,'Arial Narrow',sans-serif}
+#menu button:focus-visible,#hud button:focus-visible,#menu select:focus-visible{outline:2px solid var(--heat-cyan);outline-offset:3px}
+.menuactioncopy{display:grid;min-width:0;gap:2px;text-align:left}
+.menuactioncopy b{font:800 21px/.95 var(--heat-display);letter-spacing:1px}
+.menuactioncopy small{font:500 10px/1.3 'Space Grotesk',sans-serif;letter-spacing:.1px;opacity:.72}
+.menuactionarrow{flex:none;font-size:19px}
+.menu-kicker{display:none}
+#menu .title em{color:var(--heat-pink);text-shadow:0 0 34px #ff3b9d55}
+#menu .title{letter-spacing:-.045em}
+#menu .tagline{color:#e2edff}
+#menu .menubuttons button{transition:background .16s,border-color .16s,transform .16s,box-shadow .16s}
+#menu .menubuttons button:active{transform:translateY(2px) scale(.98)}
+/* PC: a genuine game front end with a live car showcase and separate pages. */
+html:not(.mobile) #menu{isolation:isolate;display:grid;grid-template-columns:minmax(290px,460px) minmax(0,1fr);grid-template-rows:52px minmax(0,1fr);align-content:stretch;align-items:stretch;gap:14px 28px;padding:24px clamp(24px,4vw,70px) 25px;overflow:hidden;background:linear-gradient(90deg,#090b15fa 0%,#090b15ea 24%,#090b1570 43%,#090b1500 70%),linear-gradient(0deg,#090b15e8 0%,transparent 35%),linear-gradient(180deg,#0b0d1bcc,transparent 22%)}
+html:not(.mobile) #menu::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(126deg,transparent 52%,#ff3b9d10 52.15%,transparent 52.8%,transparent 65%,#36e9ff0e 65.2%,transparent 65.7%),repeating-linear-gradient(130deg,transparent 0 14px,#f5f8ff08 15px 16px,transparent 17px 26px);mask-image:linear-gradient(90deg,#000,transparent 32%,transparent 78%,#000);-webkit-mask-image:linear-gradient(90deg,#000,transparent 32%,transparent 78%,#000)}
+html:not(.mobile) #menu .mobiletabs{display:flex;align-items:center;gap:6px;grid-row:1;grid-column:1/-1;border-bottom:1px solid #c0c6d62b;padding:0 0 9px;width:100%;background:none}
+html:not(.mobile) #menu .mobiletabs button{border:0;border-bottom:3px solid transparent;background:transparent;min-width:116px;height:44px;padding:0 20px;font:800 23px/1 var(--heat-display);font-style:italic;letter-spacing:1.6px;color:#a6afc3;text-align:center;transition:color .18s,border-color .18s,background .18s}
+html:not(.mobile) #menu .mobiletabs button[aria-pressed=true]{color:#fff;border-color:var(--heat-pink);background:linear-gradient(0deg,#ff3b9d23,transparent)}
+html:not(.mobile) #menu .mobiletabs button:hover{color:white;background:#ffffff0b}
+html:not(.mobile) #menu .mobiletabs span{font:700 11px/1 'Space Grotesk',sans-serif;color:var(--heat-cyan);margin-left:5px}
+html:not(.mobile) #menu .menucontent{grid-column:1;grid-row:2;display:flex;flex-direction:column;justify-content:center;align-self:stretch;gap:10px;max-width:none;min-height:0;min-width:0;width:100%;margin:0}
+html:not(.mobile) #menu .menucontent>.eyebrow{font-size:10px;letter-spacing:3px;color:var(--heat-cyan)}
+html:not(.mobile) #menu .menucontent>.eyebrow i{background:var(--heat-pink);box-shadow:0 0 15px var(--heat-pink)}
+html:not(.mobile) #menu .title{font-size:clamp(72px,8.4vw,132px);line-height:.75;margin:10px 0 5px;transform:skew(-7deg);white-space:nowrap}
+html:not(.mobile) #menu .title em{font-size:.6em}
+html:not(.mobile) #menu .tagline{font-size:12px;letter-spacing:4px;margin:2px 0 8px}
+html:not(.mobile) #menu .menucontent>p{display:none}
+html:not(.mobile) #menu .profileline{font-size:12px;color:#e8f7ff;margin:0 0 4px;padding:9px 10px;border-left:3px solid var(--heat-cyan);background:linear-gradient(90deg,#36e9ff19,transparent);line-height:1.35;max-width:100%}
+html:not(.mobile) #menu .menubuttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:none;width:100%}
+html:not(.mobile) #menu .menubuttons button{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:75px;min-width:0;padding:13px 15px;border:1px solid #9aacc449;border-left:3px solid #7f8ca6;background:linear-gradient(115deg,#22293bea,#111827db);color:#eaf2ff;text-align:left;clip-path:polygon(0 0,100% 0,100% 86%,95% 100%,0 100%)}
+html:not(.mobile) #menu .menubuttons button:hover{background:linear-gradient(105deg,#ff3b9d36,#242134);border-color:var(--heat-pink);transform:translateX(3px);box-shadow:0 0 24px #ff3b9d22}
+html:not(.mobile) #menu .menubuttons #play{grid-column:1/-1;grid-row:1;background:linear-gradient(105deg,#ff2788,#bf2b81);border-color:#ff6ab1;color:#fff;min-height:78px}
+html:not(.mobile) #menu .menubuttons #play .menuactioncopy b{font-size:30px}
+html:not(.mobile) #menu .menubuttons #play:hover{background:linear-gradient(105deg,#ff50a8,#e53a9a)}
+html:not(.mobile) #menu .menubuttons #lobbyopen{grid-column:1/-1}
+html:not(.mobile) #menu .menubuttons #garageopen{grid-row:2;grid-column:1}
+html:not(.mobile) #menu .menubuttons #race{grid-row:2;grid-column:2}
+html:not(.mobile) #menu #best{margin:4px 0 0;font-size:10px;color:#b6c4d6}
+html:not(.mobile) #menu .version{position:absolute;bottom:15px;right:clamp(24px,4vw,70px);margin:0;text-align:right;font-size:9px;color:#a1acc0;letter-spacing:1.3px}
+html:not(.mobile) #menu #startstatus{margin:0;font-size:11px}
+html:not(.mobile) #menu .menusettings,html:not(.mobile) #menu #menusession{display:none}
+html:not(.mobile) #menu .menu-kicker{display:block;position:absolute;right:clamp(24px,4vw,70px);bottom:65px;text-align:right;pointer-events:none}
+html:not(.mobile) #menu .menu-kicker b{display:block;font:800 italic clamp(38px,5vw,82px)/.8 var(--heat-display);color:#ffffffdf;text-shadow:0 3px 20px #000;letter-spacing:-1px}
+html:not(.mobile) #menu .menu-kicker span{display:block;margin-top:8px;font-size:10px;letter-spacing:4px;color:var(--heat-cyan)}
+html:not(.mobile) #menu[data-mobile-view=crew] .menucontent,html:not(.mobile) #menu[data-mobile-view=crew] .menu-kicker{display:none}
+html:not(.mobile) #menu[data-mobile-view=crew] #menusession{display:flex;flex-direction:column;grid-column:1;grid-row:2;align-self:stretch;width:100%;max-height:none;min-height:0;overflow:hidden;padding:18px;border-radius:4px;border:1px solid #5b6b8466;border-top:3px solid var(--heat-pink);background:linear-gradient(150deg,#1d2434ef,#0b101cee);gap:7px}
+html:not(.mobile) #menu #menusession h2{font:800 italic 38px/.9 var(--heat-display);margin:5px 0}
+html:not(.mobile) #menu #menuplayers{max-height:34%;min-height:0;overflow:auto;margin:2px 0}
+html:not(.mobile) #menu #menuchatlog{flex:1;min-height:45px;height:auto}
+html:not(.mobile) #menu #menuchatform{margin:3px 0}
+html:not(.mobile) #menu[data-mobile-view=settings] .menucontent>:not(.menusettings):not(.version){display:none}
+html:not(.mobile) #menu[data-mobile-view=settings] .menusettings{display:grid;gap:12px;padding:20px;background:#111827e8;border:1px solid #5b6b8466;border-left:3px solid var(--heat-pink)}
+html:not(.mobile) #menu[data-mobile-view=settings] .menusettings .mobileonly{display:block;font:800 italic 46px/.9 var(--heat-display);margin:0 0 7px}
+html:not(.mobile) #menu .menusettings button{min-height:44px;text-align:left;margin:0}
+html:not(.mobile) #menu .menusettings .camera-setting{display:grid;gap:6px;margin:0}
+html:not(.mobile) #menu .menusettings .camera-setting select{font-size:12px;padding:11px}
+html:not(.mobile) #menu .menusettings .mobilehint{display:block;line-height:1.5;font-size:10px;color:#9eacc2}
+html:not(.mobile) #menu .testhint{margin:0}
+@media (max-height:700px){html:not(.mobile) #menu{padding-top:12px;padding-bottom:12px;grid-template-rows:44px minmax(0,1fr);gap:7px 20px}html:not(.mobile) #menu .menucontent{gap:6px}html:not(.mobile) #menu .title{font-size:clamp(58px,11vh,90px);margin:3px 0}html:not(.mobile) #menu .menubuttons button{min-height:58px;padding:8px 11px}html:not(.mobile) #menu .menubuttons #play{min-height:60px}html:not(.mobile) #menu .tagline{margin:0}html:not(.mobile) #menu .menusettings{gap:8px;padding:12px}}
+@media (max-height:470px){html:not(.mobile) #menu .title{font-size:49px}html:not(.mobile) #menu .menucontent>.eyebrow,html:not(.mobile) #menu .tagline,html:not(.mobile) #menu #best{display:none}html:not(.mobile) #menu .menubuttons button,html:not(.mobile) #menu .menubuttons #play{min-height:45px}html:not(.mobile) #menu .menuactioncopy small{display:none}html:not(.mobile) #menu .menusettings{gap:5px}html:not(.mobile) #menu .menusettings .mobileonly{font-size:30px}}
+@media (max-width:760px){html:not(.mobile) #menu{grid-template-columns:minmax(245px,340px) minmax(0,1fr);padding-left:16px;padding-right:16px}html:not(.mobile) #menu .menuactioncopy b{font-size:18px}html:not(.mobile) #menu .menu-kicker{display:none}}
+/* Mobile keeps the fixed tab layout and original touch input bindings. */
+html.mobile #menu .menubuttons button{border-radius:3px;border-left:3px solid #7c8aa4;background:linear-gradient(115deg,#202b3ce6,#111827e5)}
+html.mobile #menu .menubuttons #play{background:linear-gradient(110deg,#f72c90,#bb2b80);border-color:#ff64ae;color:white}
+html.mobile #menu .menubuttons #garageopen{background:linear-gradient(110deg,#26394ae6,#121a2ae5);color:white;border-color:#36e9ff88}
+html.mobile #menu .menuactioncopy b{font-size:18px}
+html.mobile #menu .menuactioncopy small{display:none}
+html.mobile #menu .menuactionarrow{font-size:15px}
+html.mobile #menu>.mobiletabs button[aria-pressed=true]{background:var(--heat-pink);border-color:var(--heat-pink);color:white}
+html.mobile #menu .menucontent>.eyebrow i{background:var(--heat-pink);box-shadow:0 0 12px var(--heat-pink)}
+/* Shared driving HUD — live tachometer, gear, segmented boost meter. */
+#hud .telemetry{--dial-width:220px;position:absolute;display:flex;flex-direction:column;align-items:stretch;width:var(--dial-width);right:27px;bottom:38px;padding:0;background:none;border:0;border-radius:0;clip-path:none;gap:0;filter:drop-shadow(0 3px 7px #0007)}
+#hud .instrument{position:relative;width:100%;aspect-ratio:200/168;isolation:isolate}
+#hud .tach-face{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#hud .tach-track{stroke:#dbe5f333;stroke-width:6;fill:none;stroke-linecap:round}
+#hud .tach-redzone{stroke:#ff3b9d88;stroke-width:6;fill:none;stroke-linecap:round;stroke-dasharray:20 100;stroke-dashoffset:-80}
+#hud .tach-live{stroke:url(#tachGradient);stroke-width:6;fill:none;stroke-linecap:round;stroke-dasharray:0 100;transition:stroke-dasharray .08s linear}
+#hud .tach-tick{stroke:#d7e5f4a8;stroke-width:1.2}
+#hud .tach-tick.major{stroke:#f3f7ff;stroke-width:2}
+#hud .tach-tick.hot{stroke:#ff6eb3}
+#hud .tach-digit{font:700 8px var(--heat-display);fill:#dce7f1;text-anchor:middle;dominant-baseline:middle}
+#hud .tach-center{position:absolute;inset:34% 10% 12%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+#hud .speed{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font:900 italic calc(var(--dial-width)*.33)/.76 var(--heat-display);font-variant-numeric:tabular-nums;color:#f8fbff;text-shadow:0 3px 12px #000}
+#hud .speed small{font:700 calc(var(--dial-width)*.045)/1.2 'Space Grotesk',sans-serif;letter-spacing:1.8px;color:#c0ccde;margin-top:5px}
+#hud .gear{margin:7px 0 0;display:flex;align-items:center;gap:5px;font:700 9px 'Space Grotesk',sans-serif;letter-spacing:1px;color:#b5c4db;text-align:center}
+#hud .gear b{font:800 italic calc(var(--dial-width)*.12)/.9 var(--heat-display);color:var(--heat-cyan)}
+#hud .boostmeter{width:80%;align-self:center;display:grid;gap:3px;margin-top:-3px}
+#hud .boostmeter .label{margin:0;font:700 9px/1 'Space Grotesk',sans-serif;letter-spacing:1.2px;color:#c3d6e5;display:flex;justify-content:space-between}
+#hud .boostmeter .bar{height:8px;transform:skew(-13deg);background:repeating-linear-gradient(90deg,#394a5d 0 calc(20% - 3px),transparent calc(20% - 3px) 20%);border-radius:0;overflow:hidden}
+#hud .boostmeter .bar i{height:100%;background:linear-gradient(90deg,#2c8cff,#36e9ff);box-shadow:0 0 8px #36e9ff88;mask:repeating-linear-gradient(90deg,#000 0 calc(var(--boost-segment,20px) - 3px),transparent calc(var(--boost-segment,20px) - 3px) var(--boost-segment,20px));-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(var(--boost-segment,20px) - 3px),transparent calc(var(--boost-segment,20px) - 3px) var(--boost-segment,20px));border-radius:0}
+#hud .rpm-legacy{display:none}
+#hud #driftscore{display:none;position:absolute;bottom:100%;right:0;margin:0 0 5px;padding:4px 8px;font:800 italic 18px/1 var(--heat-display);color:#ff72bc;background:#190f20d9;border-left:3px solid var(--heat-pink);white-space:nowrap}
+#hud.is-drifting #driftscore{display:block}
+#hud.boosting .tach-live{stroke:#36e9ff;filter:drop-shadow(0 0 5px #36e9ff)}
+#hud.boosting .speed span{color:#8bf6ff}
+#hud .brand b{color:#f5f8ff}
+#hud .brand b span{color:var(--heat-pink)}
+#hud .objective{border-left-color:var(--heat-pink)}
+#hud .objective .eyebrow{color:var(--heat-cyan)}
+#hud .objective h2{font-style:italic;font-weight:800;text-shadow:0 2px 8px #000}
+#hud #nav,#hud #friendnav{border-radius:4px;border:1px solid #b5c8dc50;border-left:3px solid var(--heat-cyan);background:linear-gradient(115deg,#0a1020e8,#151d2dcc);box-shadow:0 5px 18px #0004}
+#hud #nav span{font:800 italic 24px/1 var(--heat-display);letter-spacing:1px}
+#hud #nav small{font-size:8px}
+#hud #countdown{font-style:italic;color:white;text-shadow:3px 3px 0 #ff3b9d,0 0 32px #ff3b9d88}
+#hud .map{background:linear-gradient(145deg,#17263be8,#080f1be8);border:1px solid #829fb566;box-shadow:0 5px 22px #0005;border-radius:12px}
+#hud .radarframe{border-color:#54768b66}
+#hud #maptoggle[aria-pressed=true]{color:#07121c;background:var(--heat-cyan)}
+#hud #onlinepanel,#hud #drivechat,#hud #raceinvite,#hud #impostorhud{border-radius:5px;border-color:#7893aa70;border-top:2px solid var(--heat-pink);background:linear-gradient(135deg,#151f33ed,#080e19f0)}
+#hud #onlinepaneltoggle{background:#121c2ce0}
+#hud #onlinepaneltoggle b{color:var(--heat-cyan)}
+html:not(.mobile) #hud .brand{top:22px;left:25px}
+html:not(.mobile) #hud .objective{top:78px;left:25px;padding:6px 12px;max-width:330px}
+html:not(.mobile) #hud .topright button{border-radius:3px;border-color:#899bb756;background:#111a2bc9}
+html:not(.mobile) #hud .topright button[aria-pressed=true]{color:var(--heat-cyan)}
+html:not(.mobile) #hud .map{width:230px;bottom:36px;left:25px;pointer-events:auto}
+html:not(.mobile) #hud .map.overview{width:min(440px,50vw,calc((100vh - 130px)*1.5));z-index:6}
+html:not(.mobile) #hud #onlinepanel{pointer-events:auto;z-index:4}
+html:not(.mobile) #hud .controls{left:270px;right:270px;bottom:12px;line-height:1.5;font-size:8px;color:#b0bbcd}
+html:not(.mobile) #hud .controls span{margin-left:8px}
+html:not(.mobile) #hud #drivechatbutton{top:157px;left:25px;border-radius:4px}
+html:not(.mobile) #hud #chatfeed{top:193px;left:25px;max-height:100px;overflow:hidden}
+html:not(.mobile) #hud #chatfeed div:nth-last-child(n+4){display:none}
+html:not(.mobile) #hud #drivechat{top:195px;left:25px;max-height:calc(100vh - 215px);overflow:auto}
+html:not(.mobile) #hud #nav,html:not(.mobile) #hud #friendnav{top:20px;z-index:3}
+@media (max-height:650px){html:not(.mobile) #hud .telemetry{--dial-width:184px;bottom:28px}html:not(.mobile) #hud .map{width:180px;bottom:28px}html:not(.mobile) #hud .controls{left:215px;right:215px}}
+/* Same instrument language, scaled for touch and the iPhone safe areas. */
+html.mobile #hud .telemetry{--dial-width:144px;width:var(--dial-width);right:var(--sr);bottom:calc(var(--sb) + var(--pedal-h) + 7px);display:flex;gap:0;padding:0;background:none;border:0;filter:drop-shadow(0 2px 5px #0008)}
+html.mobile #hud .telemetry .speed{font-size:calc(var(--dial-width)*.33);line-height:.76;gap:0}
+html.mobile #hud .telemetry .speed small{font-size:7px;margin-top:4px;letter-spacing:1px}
+html.mobile #hud .telemetry .gear{display:flex;font-size:7px;margin:4px 0 0;align-self:center}
+html.mobile #hud .telemetry .gear b{font-size:17px}
+html.mobile #hud .telemetry .boostmeter .label{font-size:7px;margin:0;line-height:1}
+html.mobile #hud .telemetry .boostmeter .bar{height:6px;transform:skew(-13deg);border-radius:0}
+html.mobile #hud .telemetry .boostmeter .bar i{border-radius:0}
+html.mobile #hud .telemetry #driftscore{display:none;font-size:13px;margin:0 0 3px}
+html.mobile #hud.is-drifting .telemetry #driftscore{display:block}
+html.mobile #hud #nav span{font-size:16px}
+html.mobile #hud #touch button{border-radius:7px;background:linear-gradient(150deg,#202a3ee8,#0b1220d9);border-color:#b3c4dc66}
+html.mobile #hud #touch [data-key=ArrowUp]{background:linear-gradient(150deg,#165a5de8,#103139e8);border-color:#36e9ff99}
+html.mobile #hud #touch [data-key=ArrowDown]{background:linear-gradient(150deg,#642950e0,#35172de0);border-color:#ff6cb5aa}
+html.mobile #hud #touch button.pressed{background:#17627d;border-color:var(--heat-cyan)}
+html.mobile #hud #touch [data-key=ShiftLeft]{color:#82efff;border-color:#36e9ff77}
+html.mobile #hud #touch [data-key=Space]{color:#ff9acd;border-color:#ff3b9d77}
+@media (orientation:landscape) and (max-height:550px){html.mobile #hud .telemetry{--dial-width:123px}html.mobile #hud .telemetry .gear b{font-size:15px}html.mobile #hud .telemetry .gear{margin-top:3px}html.mobile #hud .telemetry .boostmeter .bar{height:5px}}
+@media (orientation:landscape) and (max-height:340px){html.mobile #hud .telemetry{--dial-width:105px}html.mobile #hud .telemetry .gear b{font-size:13px}html.mobile #hud .telemetry .speed small{margin-top:3px}}
+@media(prefers-reduced-motion:reduce){#hud .tach-live,#menu button{transition:none!important}}
