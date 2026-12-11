@@ -6,7 +6,7 @@ import {CARS} from './career.js?v=093';
 import {stepLongitudinal,transmission} from './driving.js?v=086';
 import {DISTRICTS,districtAt,discoverAt,blockHeight,WORLD,RIVER,ROAD_X,ROAD_Z,BRIDGES,CITIES,cityAt,bridgeAt,worldBlocked} from './city-layout.mjs?v=086';
 import {STREETS,ROUNDABOUT,LANDMARKS,MEET,FUEL,MARKET,PLOTS,discoverStreet,surfaceHeight,gradeAt,regionalRoad,roadClearance,nearestRoad,segmentDistance} from './portugal-layout.mjs?v=093';
-import {buildPortugal} from './portugal-art.js?v=094b';
+import {buildPortugal} from './portugal-art.js?v=095';
 import {COURSE,COURSES,courseFor,gridPosition,checkpointRadius} from './online-race.mjs?v=089';
 import {carBox,moveBox,clearOfCars,recoverCar,chooseSpawn,carContact,contactImpulse} from './vehicle-contact.mjs?v=089';
 import {mobileDevice,renderProfile,TouchKeys} from './mobile.mjs?v=094';
@@ -44,9 +44,12 @@ const mat=(color,extra={})=>new T.MeshStandardMaterial({color,...extra});
 function roadTexture(){
  const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');const data=x.createImageData(256,256);
  for(let i=0;i<data.data.length;i+=4){const px=(i/4)%256,pz=Math.floor(i/1024),n=38+Math.floor(rand()*19)+Math.floor(4*Math.sin(px*.14)*Math.cos(pz*.11));data.data[i]=n;data.data[i+1]=n+2;data.data[i+2]=n+5;data.data[i+3]=255}
- x.putImageData(data,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(28,28);t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;
+ x.putImageData(data,0,0);
+ // Subtle aggregate clusters and darker repaired patches, seamless at texture edges.
+ for(let i=0;i<1100;i++){const px=rand()*256,pz=rand()*256,r=.25+rand()*.75;x.fillStyle=i%3?'rgba(130,138,144,.12)':'rgba(0,0,0,.19)';x.fillRect(px,pz,r,r)}
+ const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(28,28);t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;
 }
-const asphalt=mat(0xa6a6b0,{map:roadTexture(),roughness:.32,metalness:.08,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}), sidewalk=mat(0x4d4d62), dark=mat(0x101320), white=mat(0xc3c7d7), yellow=mat(0xedae48);
+const asphalt=mat(0xa6a6b0,{map:roadTexture(),roughness:.38,metalness:.06,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}), sidewalk=mat(0x4d4d62), dark=mat(0x101320), white=mat(0xc3c7d7), yellow=mat(0xedae48);
 const neonC=mat(0x24d6ff,{emissive:0x18aaff,emissiveIntensity:2.6}),neonP=mat(0xfc37bb,{emissive:0xe814a9,emissiveIntensity:2.5}),warm=mat(0xffda9f,{emissive:0xff9a42,emissiveIntensity:1.6});
 const unit=new T.BoxGeometry(1,1,1);const colliders=[];
 function box(parent,m,w,h,d,x,y,z){const o=new T.Mesh(unit,m);o.scale.set(w,h,d);o.position.set(x,y,z);parent.add(o);return o}
@@ -64,6 +67,8 @@ for(const b of BRIDGES){
  for(const side of [-1,1]){
   const z=b.z+side*11.4;
   box(scene,bridgeSteel,44,.65,.36,200,.35,z);box(scene,neonC,44,.07,.09,200,.72,z);
+  box(scene,bridgeSteel,44,.10,.20,200,.11,z-side*.24);
+  for(const x of [185,195,205,215]){box(scene,bridgeSteel,.12,.58,.12,x,.35,z);box(scene,warm,.36,.065,.09,x,.73,z-side*.15)}
   for(const x of [181,190,200,210,219])box(scene,bridgeSteel,.25,1.05,.25,x,.53,z);
   box(scene,bank,2,1.6,2,200,-1.05,b.z+side*8);
  }
@@ -83,6 +88,7 @@ const cityArt=buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGlow
 function applyQuality(){graphics=renderProfile(isMobile,quality,devicePixelRatio);renderRatio=graphics.pixelRatio;renderer.setPixelRatio(renderRatio);camera.far=graphics.far;camera.updateProjectionMatrix();cityArt.setLow(graphics.low);$('quality').textContent='GRAPHICS · '+quality.toUpperCase();$('quality').setAttribute('aria-label','Graphics quality: '+quality);document.documentElement.dataset.graphics=graphics.low?'low':'high'}
 $('quality').onclick=()=>{quality=['auto','low','high'][(['auto','low','high'].indexOf(quality)+1)%3];try{localStorage.setItem('edgy-quality',quality)}catch{}applyQuality()};applyQuality();
 for(const b of BRIDGES){
+ for(const x of [185,200,215])for(const side of [-1,1])groundGlow(scene,0x68cfff,x,b.z+side*7.9,5,5,.24,.135);
  const board=sign(b.name.toUpperCase(),'#65d9ff',18);board.position.set(200,7,b.z);board.rotation.y=Math.PI/2;scene.add(board);
  for(const z of [b.z-11.4,b.z+11.4]){box(scene,bridgeSteel,.32,7,.32,200,3.5,z);colliders.push({x:200,z,w:.2,d:.2,kind:'pole'})}
 
