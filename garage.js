@@ -1,4 +1,5 @@
-import {CARS,COLORS,UPGRADES,createCareerSession,buy,select,stats,reward} from './career.js?v=053';
+import {activityReward} from './activities.mjs?v=093';
+import {CARS,COLORS,UPGRADES,createCareerSession,buy,select,stats,reward} from './career.js?v=093';
 const $=id=>document.getElementById(id);
 const money=n=>'$'+n.toLocaleString('en-US');
 export function setupGarage({apply,enter,exit,onModeChange=()=>{}}){
@@ -56,7 +57,8 @@ export function setupGarage({apply,enter,exit,onModeChange=()=>{}}){
  $('garageopen').onclick=()=>open();$('garageback').onclick=close;
  $('allcars').onclick=()=>{ownedOnly=false;render()};$('ownedcars').onclick=()=>{ownedOnly=true;if(state.active)preview=state.active;render()};
  function payout(place){const r=reward(state,place);return {...r,saved:persist(),message:session.testing?'TEST RESULT · CAREER UNCHANGED':'+'+money(r.cash)+' · +'+r.rep+' REP'}}
+ function activityPayout(run){if(run.phase!=='done')return {cash:0,rep:0,saved:true,message:'NO REWARD'};const e=run.event,records=state.activities??={},old=records[e.id],better=!old||(e.type==='trial'?run.score<old.score:run.score>old.score);const r=activityReward(run.medal,old?.medal||0);if(better)records[e.id]={score:run.score,medal:Math.max(run.medal,old?.medal||0)};state.cash=Math.min(1e9,state.cash+r.cash);state.rep=Math.min(1e9,state.rep+r.rep);return {...r,saved:persist(),message:session.testing?'TEST RESULT · CAREER UNCHANGED':r.cash?'+'+money(r.cash)+' · +'+r.rep+' REP':better?'NEW PERSONAL BEST':'PERSONAL BEST UNCHANGED'}}
  function toggleTesting(){state=session.setTesting(!session.testing);preview=state.active||CARS[0].id;ownedOnly=false;sync();onModeChange(session.testing);if(!$('garage').hidden)render(session.testing?'All cars and upgrades are free in this session.':'Career restored.');else applyActive()}
  $('testmode').onclick=toggleTesting;$('garagetest').onclick=toggleTesting;
- sync();applyActive();return {get state(){return session.state},get testing(){return session.testing},open,close,applyActive,applyVehicle,payout};
+ sync();applyActive();return {get state(){return session.state},get testing(){return session.testing},open,close,applyActive,applyVehicle,payout,activityPayout};
 }
