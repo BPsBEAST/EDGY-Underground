@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import {footprint,footprintBlocked,recoverFootprint,sweepMove,createCollisionIndex} from '../chassis-physics.mjs';
+import {TouchKeys} from '../mobile.mjs';
+import {stepLongitudinal} from '../driving.js';
+const shape=footprint(4.5,1.8);
+const roundabout={x:0,z:0,w:4.2,d:4.2,radius:4.2,margin:0};
+const blocked=(x,z,h)=>footprintBlocked(x,z,h,shape,()=>false,[roundabout]);
+assert.ok(blocked(0,0,0));
+assert.ok(!blocked(4.7,5.5,Math.PI/2));
+assert.ok(footprintBlocked(4.7,5.5,Math.PI/2,shape,()=>false,[{...roundabout,radius:undefined,w:5.2,d:5.2,margin:0}]));
+const index=createCollisionIndex([roundabout]);
+assert.equal(footprintBlocked(4.7,5.5,Math.PI/2,shape,()=>false,index.near(4.7,5.5,shape.offset+shape.radius)),blocked(4.7,5.5,Math.PI/2));
+const wall=(x,z)=>z>0;
+assert.deepEqual(recoverFootprint(0,.1,0,wall,{x:0,z:-.05}),{x:0,z:-.05});
+const fixed=recoverFootprint(0,.1,0,wall);
+assert.ok(fixed&&!wall(fixed.x,fixed.z));assert.ok(Math.hypot(fixed.x,fixed.z-.1)<=1.6);
+assert.equal(recoverFootprint(0,-.1,0,wall),null);
+assert.equal(recoverFootprint(0,0,0,()=>true),null);
+const recovered=sweepMove(0,-.1,0,-12,.1,wall);
+assert.ok(!recovered.hit&&recovered.z<-.1);
+const stopped=sweepMove(0,-.1,0,12,.1,wall);
+assert.ok(stopped.hit&&stopped.z<=0);
+let v=0,hold=0;const stats={type:'RWD',speed:48,accel:12,nitro:16};
+for(let i=0;i<60;i++){const r=stepLongitudinal(v,hold,{throttle:1,brake:0},stats,1/120);v=r.speed;hold=r.reverseHold}
+assert.ok(v>4);assert.equal(hold,0);
+const k=new TouchKeys();k.press('touch-1','ArrowUp');k.press('touch-2','ArrowLeft');k.press('touch-3','ArrowUp');
+assert.ok(k.has('ArrowUp')&&k.has('ArrowLeft'));k.release('touch-1');assert.ok(k.has('ArrowUp'));k.release('touch-3');assert.ok(!k.has('ArrowUp')&&k.has('ArrowLeft'));k.clear();assert.ok(!k.has('ArrowLeft'));
+console.log('Roundabout clearance, bounded overlap recovery, forward launch and multi-touch passed');
