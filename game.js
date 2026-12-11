@@ -181,7 +181,20 @@ function onKey(e,down){if(!down)keys.delete(e.code);if(e.target instanceof HTMLI
 addEventListener('keydown',e=>onKey(e,true));addEventListener('keyup',e=>onKey(e,false));addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)menu()});
 const touchButtons=[...document.querySelectorAll('[data-key]')];function syncTouch(){for(const b of touchButtons)b.classList.toggle('pressed',touchKeys.has(b.dataset.key))}
 function clearTouch(){touchKeys.clear();syncTouch()}
-for(const b of touchButtons){const key=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);touchKeys.press(e.pointerId,key);syncTouch()});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,e=>{touchKeys.release(e.pointerId);syncTouch()})}
+// Touch inputs use non-passive touch handlers on the actual driving buttons.
+// This prevents Safari double-tap zoom and keeps independent fingers pressed.
+for(const b of touchButtons){
+ const key=b.dataset.key;
+ b.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}touchKeys.press(e.pointerId,key);syncTouch()});
+ for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,e=>{if(e.pointerType==='touch')return;touchKeys.release(e.pointerId);syncTouch()});
+ b.addEventListener('touchstart',e=>{e.preventDefault();for(const t of e.changedTouches)touchKeys.press('touch-'+t.identifier,key);syncTouch()},{passive:false});
+ b.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+ for(const ev of ['touchend','touchcancel'])b.addEventListener(ev,e=>{e.preventDefault();for(const t of e.changedTouches)touchKeys.release('touch-'+t.identifier);syncTouch()},{passive:false});
+}
+$('touch').addEventListener('dblclick',e=>e.preventDefault());
+for(const ev of ['gesturestart','gesturechange','gestureend'])$('touch').addEventListener(ev,e=>e.preventDefault(),{passive:false});
+addEventListener('pointerup',e=>{if(e.pointerType!=='touch'){touchKeys.release(e.pointerId);syncTouch()}});
+addEventListener('touchcancel',e=>{for(const t of e.changedTouches)touchKeys.release('touch-'+t.identifier);syncTouch()});
 addEventListener('blur',clearTouch);document.addEventListener('visibilitychange',clearTouch);document.addEventListener('contextmenu',e=>{if(e.target.closest('#touch,#carpreview'))e.preventDefault()});
 $('touchreset').onclick=()=>{clearTouch();returnToSpawn()};$('touchrace').onclick=()=>{clearTouch();if(running&&!onlineRun)start(true)};
 const held=(...k)=>k.some(x=>keys.has(x)||touchKeys.has(x));
