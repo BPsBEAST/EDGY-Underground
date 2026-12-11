@@ -90,10 +90,13 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
  const detailBuffers=new Map(),curb=mat(0xb4b1a3,{roughness:.9}),walk=mat(0x85888a,{map:stoneTex,roughness:.94}),gravel=mat(0x66685f,{map:plasterTex,roughness:1}),paint=mat(0xc2c9cc,{roughness:.72}),drain=mat(0x303940,{metalness:.6,roughness:.62});
  function strip(m,points,height){
   let b=detailBuffers.get(m);if(!b){b={p:[],uv:[]};detailBuffers.set(m,b)}
-  for(const i of [0,1,2,0,2,3]){const [x,z]=points[i];b.p.push(x,surfaceHeight(x,z)+height,z);b.uv.push(x*.25,z*.25)}
+  for(const i of [0,2,1,0,3,2]){const [x,z]=points[i];b.p.push(x,surfaceHeight(x,z)+height,z);b.uv.push(x*.25,z*.25)}
  }
  function rect(x,z,dx,dz,offset,width,length){return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x+dz*(offset+u*width/2)+dx*v*length/2,z-dx*(offset+u*width/2)+dz*v*length/2])}
- function safePaint(points,s){return points.every(([x,z])=>!worldBlocked(x,z)&&Math.hypot(x-ROUNDABOUT.x,z-ROUNDABOUT.z)>ROUNDABOUT.radius+1&&!STREETS.some(o=>o!==s&&streetDistance(x,z,o)<o.half+.5))}
+ const roadBounds=STREETS.map(o=>({o,minX:Math.min(...o.points.map(p=>p[0]))-o.half-5,maxX:Math.max(...o.points.map(p=>p[0]))+o.half+5,minZ:Math.min(...o.points.map(p=>p[1]))-o.half-5,maxZ:Math.max(...o.points.map(p=>p[1]))+o.half+5}));
+ function nearbyRoads(x,z){return roadBounds.filter(b=>x>=b.minX&&x<=b.maxX&&z>=b.minZ&&z<=b.maxZ)}
+ function localClearance(x,z){let d=Math.hypot(x-ROUNDABOUT.x,z-ROUNDABOUT.z)-ROUNDABOUT.radius;for(const {o} of nearbyRoads(x,z))d=Math.min(d,streetDistance(x,z,o)-o.half);return d}
+ function safePaint(points,s){return points.every(([x,z])=>!worldBlocked(x,z)&&Math.hypot(x-ROUNDABOUT.x,z-ROUNDABOUT.z)>ROUNDABOUT.radius+1&&!nearbyRoads(x,z).some(({o})=>o!==s&&streetDistance(x,z,o)<o.half+.5))}
  for(const s of STREETS){
   const style=roadStyle(s);
   ribbon(s,s.half+.75,.025,style.kind==='rural'?gravel:roadSide);
@@ -109,9 +112,9 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
   sample(s,3.5,(x,z,dx,dz)=>{
    for(const side of [-1,1]){
     const width=style.sidewalk||.8,offset=(s.half+.20+width/2)*side,p=rect(x,z,dx,dz,offset,width,3.55);
-    if(!stripAllowed(p,{clearance:roadClearance,blocked:worldBlocked,driveway:(x,z)=>nearDriveway(x,z)||inSpawnGarage(x,z,1)||z>=-180&&x>173&&x<227,minimum:.04,maximum:4.5}))continue;
+    if(!stripAllowed(p,{clearance:localClearance,blocked:worldBlocked,driveway:(x,z)=>nearDriveway(x,z)||inSpawnGarage(x,z,1)||z>=-180&&x>173&&x<227,minimum:.04,maximum:4.5}))continue;
     strip(style.sidewalk?walk:gravel,p,style.sidewalk?.15:.07);
-    if(style.sidewalk){const edge=rect(x,z,dx,dz,(s.half+.16)*side,.20,3.55);if(stripAllowed(edge,{clearance:roadClearance,blocked:worldBlocked,driveway:nearDriveway,minimum:.025}))strip(curb,edge,.185)}
+    if(style.sidewalk){const edge=rect(x,z,dx,dz,(s.half+.16)*side,.20,3.55);if(stripAllowed(edge,{clearance:localClearance,blocked:worldBlocked,driveway:nearDriveway,minimum:.025}))strip(curb,edge,.185)}
    }
   });
   sample(s,28,(x,z,dx,dz)=>{if(!style.sidewalk)return;for(const side of [-1,1]){const p=rect(x,z,dx,dz,(s.half-.34)*side,.42,.55);if(safePaint(p,s))strip(drain,p,.108)}});
@@ -187,12 +190,13 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
    for(const k of [-1,1]){box(gutter,x+k*(w/2+.18),base+h+.05,z,.12,.13,d+.45);box(gutter,x+k*(w/2-.16),base+h*.48,z+front*(d/2+.09),.10,h*.94,.10)}
   }
   if(kind==='workshop'){
-   for(const k of [-1,1]){box(iron,x+w*.24*k,base+1.8,z+front*(d/2+.07),w*.42,3.55,.16);box(trim,x+w*.24*k,base+3.68,z+front*(d/2+.13),w*.43,.18,.18)}
+   for(const k of [-1,1]){const xx=x+w*.24*k,zz=z+front*(d/2+.07);box(iron,xx,base+1.8,zz,w*.42,3.55,.16);box(trim,xx,base+3.68,zz+front*.06,w*.43,.18,.18);for(let n=0;n<9;n++)box(gutter,xx,base+.30+n*.36,zz+front*.09,w*.40,.035,.025);box(lit,xx,base+3.82,zz+front*.12,1.05,.08,.10)}
+   box(granite,x,base+.32,z,w+.08,.62,d+.08);const board=sign(['OFICINA AUTO','CAVALUM MOTORS','PNEUS & SERVIÇO','MECÂNICA'][design.tone],'#b9dfff',w*.62);board.position.set(x,plotY+base+h-.35,z+front*(d/2+.12));board.scale.y=.35;root.add(board);
   }else{
    const count=Math.max(2,Math.floor(w/3.2));
    for(const side of [-1,1])for(let f=0;f<floors;f++)for(let n=0;n<count;n++){
     const wx=x+(n-(count-1)/2)*w/count,wy=base+1.62+f*3.05,wz=z+side*(d/2+.045);
-    if(f===0&&n===0&&side===front){box(granite,wx,base+1.17,wz,1.42,2.35,.20);box(door,wx,base+1.06,wz+side*.12,1.10,2.12,.12);continue}
+    if(f===0&&n===0&&side===front){box(granite,wx,base+1.17,wz,1.42,2.35,.20);box(door,wx,base+1.06,wz+side*.12,1.10,2.12,.12);box(trim,wx+.38,base+1.08,wz+side*.20,.09,.04,.05);box(lit,wx,base+2.49,wz+side*.20,.24,.14,.12);if(design.heritage||design.rural){box(granite,wx,base+.045,wz+side*.18,1.48,.10,.55);box(blue,wx+.89,base+1.76,wz+side*.12,.25,.18,.04)}continue}
     const ww=kind==='shop'&&f===0?1.95:1.25,wh=f===0&&kind==='shop'?1.85:1.55;
     box(trim,wx,wy,wz,ww+.24,wh+.24,.19);box((i*3+f*7+n*11+(side===front?1:0))%5<2?(design.warmWindows?lit:coolWindow):design.modern?modernGlass:glass,wx,wy,wz+side*.105,ww,wh,.10);
     box(iron,wx,wy,wz+side*.17,.055,wh,.045);box(trim,wx,wy-wh/2-.08,wz+side*.13,ww+.26,.12,.25);
@@ -212,7 +216,7 @@ export function buildPortugal({T,scene,mat,asphalt,white,colliders,sign,groundGl
     const board=sign(names[i%names.length],'#'+color.toString(16).padStart(6,'0'),w*.62);board.position.set(x,plotY+base+2.93,zface+front*.21);board.scale.y=.39;root.add(board);
     const nr=nearestRoad(x,z);if(Math.hypot(nr.x-x,nr.z-z)<22){const glow=groundGlow(root,color,nr.x,nr.z,9,17,.32,surfaceHeight(nr.x,nr.z)+.15);extraGlows.push(glow);const reflection=groundGlow(root,color,nr.x,nr.z,3.8,13,.24,surfaceHeight(nr.x,nr.z)+.17);reflection.rotateZ(Math.atan2(nr.dx,nr.dz));extraGlows.push(reflection);lightSources.push({x:nr.x,z:nr.z,y:surfaceHeight(nr.x,nr.z)+3,color})}
    }
-   if(kind==='apartment'&&i%3===0){const accent=i%2?neonBlue:neonPink;box(accent,x-w*.42,base+h*.55,z+front*(d/2+.16),.075,h*.76,.12);box(accent,x,base+h+.18,z+front*(d/2+.25),w*.88,.06,.10)}
+   if(design.modern&&i%3===0){const accent=i%2?neonBlue:neonPink;box(accent,x-w*.42,base+h*.55,z+front*(d/2+.16),.075,h*.76,.12);box(accent,x,base+h+.18,z+front*(d/2+.25),w*.88,.06,.10)}
   }
  }
  plotY=null;
