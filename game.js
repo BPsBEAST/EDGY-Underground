@@ -1,12 +1,12 @@
-import {ACTIVITIES,selectActivity,tickActivity,activityTarget,activityType,activityScoreText,activityGoal} from './activities.mjs?v=093';
+import {ACTIVITIES,selectActivity,tickActivity,activityTarget,activityType,activityScoreText,activityGoal} from './activities.mjs?v=093b';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {setupGarage} from './garage.js?v=093';
+import {setupGarage} from './garage.js?v=093b';
 import {createExternalCars,warmVehicleLoader} from './external-cars.js?v=086b';
 import {CARS} from './career.js?v=093';
 import {stepLongitudinal,transmission} from './driving.js?v=086';
 import {DISTRICTS,districtAt,discoverAt,blockHeight,WORLD,RIVER,ROAD_X,ROAD_Z,BRIDGES,CITIES,cityAt,bridgeAt,worldBlocked} from './city-layout.mjs?v=086';
 import {STREETS,ROUNDABOUT,LANDMARKS,MEET,FUEL,MARKET,PLOTS,discoverStreet,surfaceHeight,gradeAt,regionalRoad,roadClearance,nearestRoad,segmentDistance} from './portugal-layout.mjs?v=093';
-import {buildPortugal} from './portugal-art.js?v=093';
+import {buildPortugal} from './portugal-art.js?v=093b';
 import {COURSE,COURSES,courseFor,gridPosition,checkpointRadius} from './online-race.mjs?v=089';
 import {carBox,moveBox,clearOfCars,recoverCar,chooseSpawn,carContact,contactImpulse} from './vehicle-contact.mjs?v=089';
 import {mobileDevice,renderProfile,TouchKeys} from './mobile.mjs?v=087';
@@ -171,7 +171,7 @@ function paintActivityMarker(){
 function renderActivities(){
  activityList.replaceChildren();
  for(const e of ACTIVITIES){const row=document.createElement('button'),record=garage.state.activities?.[e.id],dist=Math.round(Math.hypot(pos.x-e.points[0][0],pos.y-e.points[0][1]));row.className='activity-card';row.style.setProperty('--event-color',e.color);row.disabled=activityRun?.phase==='running';row.setAttribute('aria-pressed',String(activityRun?.event.id===e.id&&!!activityTarget(activityRun)));
- const title=document.createElement('b'),detail=document.createElement('small'),medals=document.createElement('span');title.textContent=e.name;detail.textContent=activityType(e)+' · '+e.city+' · '+dist+' M';medals.textContent='★'.repeat(record?.medal||0)+'☆'.repeat(3-(record?.medal||0))+(record?' · '+activityScoreText(e,record.score):' · NO RECORD');row.append(title,detail,medals);
+ const title=document.createElement('b'),detail=document.createElement('small'),medals=document.createElement('span');title.textContent=e.name;detail.textContent=activityType(e)+' · '+e.city+' · '+dist+' M';medals.textContent='★'.repeat(record?.medal||0)+'☆'.repeat(3-(record?.medal||0))+(record?' · '+activityScoreText(e,record.score):' · NO RECORD');const goals=document.createElement('small');goals.textContent='MEDALS · '+e.tiers.map(t=>activityScoreText(e,t)).join(' / ');row.append(title,detail,goals,medals);
  row.onclick=()=>{if(!activitiesAvailable()||activityRun?.phase==='running')return;activityRun=selectActivity(e.id);activityResultUntil=0;paintActivityMarker();closeActivityPanel();if(radarState.overview)setRadarOverview(false);spawnNotice('Route set · drive to the marked start.');};activityList.append(row)}
  $('activitycancel').hidden=!activityTarget(activityRun);
 }
