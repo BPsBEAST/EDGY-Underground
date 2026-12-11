@@ -381,3 +381,49 @@ html.mobile #controlsguide dl>div{grid-template-columns:minmax(75px,110px) 1fr;p
 html.mobile #controlsguide dt,html.mobile #controlsguide dd,html.mobile #controlsguide kbd{font-size:10px}
 @media(max-width:600px) and (orientation:portrait){#controlsguide dl{grid-template-columns:1fr}}
 @media(orientation:landscape) and (max-height:550px){html.mobile #controlsguide header{padding-bottom:4px}html.mobile #controlsguide header h2{font-size:25px}html.mobile #controlsguide .controlsbody h3{font-size:15px;margin:3px 0}html.mobile #controlsguide dl{gap:3px 8px;margin-bottom:5px}html.mobile #controlsguide dl>div{padding:3px 4px}}
+
+/* 0.9.3 — Street Activities. */
+#activityopen{position:absolute;top:24px;left:50%;transform:translateX(-50%);min-height:36px;padding:7px 12px;border:1px solid #7d9bb666;border-left:3px solid #ff3b9d;background:#101827e8;font:800 italic 16px/1 var(--heat-display);letter-spacing:1px;z-index:2}
+#activityopen span{color:var(--heat-pink);margin-right:3px}
+#hud:has(#nav:not([hidden])) #activityopen{top:116px}
+#activityhud{position:absolute;top:158px;left:25px;max-width:min(330px,38vw);padding:7px 10px;border-left:3px solid var(--event-color,#36e9ff);background:linear-gradient(90deg,#0b1421ee,#0b142166);text-shadow:0 2px 6px #000}
+#activityhud b{display:block;color:var(--event-color);font:800 italic 20px/1 var(--heat-display);letter-spacing:.5px}
+#activityhud small{display:block;font:600 10px/1.35 'Space Grotesk',sans-serif;color:#f0f7ff;margin-top:3px}
+#activitypanel{position:absolute;inset:clamp(16px,5vh,60px) max(16px,calc((100vw - 760px)/2));z-index:15;display:flex;flex-direction:column;gap:12px;padding:20px;pointer-events:auto;background:linear-gradient(135deg,#182035fa,#090d18fc);border:1px solid #8198b66b;border-top:3px solid var(--heat-pink);box-shadow:0 12px 60px #0009;overflow:hidden}
+#activitypanel header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex:none}
+#activitypanel h2{font:900 italic clamp(30px,5vw,53px)/.9 var(--heat-display);margin:7px 0;color:#f7fbff}
+#activitypanel p{font-size:11px;color:#b5c3d6;margin:4px 0}
+#activitypanel header button{border-left:3px solid var(--heat-pink)}
+#activitylist{min-height:0;flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:8px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+#activitylist .activity-card{min-width:0;display:grid;gap:5px;text-align:left;padding:13px;border:1px solid #758aa04d;border-left:3px solid var(--event-color);background:linear-gradient(130deg,#26354ae8,#141b2de8);color:#eaf4ff;touch-action:manipulation}
+#activitylist .activity-card b{font:800 italic 23px/1 var(--heat-display);color:#f4f9ff;letter-spacing:.3px}
+#activitylist .activity-card small{font-size:10px;letter-spacing:0;color:#b0c5d9}
+#activitylist .activity-card span{font-size:11px;letter-spacing:.7px;color:var(--event-color)}
+#activitylist .activity-card:hover,#activitylist .activity-card[aria-pressed=true]{border-color:var(--event-color);background:#26364b}
+#activitylist .activity-card:disabled{opacity:.55;cursor:default}
+#activitypanel footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:none}
+#activitypanel footer small{font-size:10px;color:#aab8ca}
+#activitypanel footer button{font-size:9px;padding:8px;border-color:#ff658a}
+html.mobile #hud #activityopen{top:calc(var(--hud-top) + 77px);left:auto;right:var(--sr);transform:none;font-size:12px;min-height:32px;padding:5px 8px}
+html.mobile #hud:has(#nav:not([hidden])) #activityopen{top:calc(var(--hud-top) + 77px)}
+html.mobile #hud #activityhud{top:calc(var(--hud-top) + 115px);left:auto;right:var(--sr);max-width:45vw;padding:4px 6px}
+html.mobile #hud #activityhud b{font-size:15px}
+html.mobile #hud #activityhud small{font-size:8px}
+html.mobile #hud #activitypanel{inset:var(--st) var(--sr) var(--sb) var(--sl);padding:10px;gap:7px}
+html.mobile #activitypanel h2{font-size:30px}
+html.mobile #activitypanel p{font-size:10px}
+html.mobile #activitypanel header button{padding:7px 9px;min-height:36px}
+html.mobile #activitylist .activity-card{padding:8px;gap:4px}
+html.mobile #activitylist .activity-card b{font-size:18px}
+html.mobile #activitylist .activity-card small{font-size:9px}
+html.mobile #activitylist .activity-card span{font-size:10px}
+#hud:has(#activitypanel:not([hidden])) #touch{visibility:hidden}
+@media (orientation:portrait) and (max-width:600px){#activitylist{grid-template-columns:1fr}}
+@media (orientation:landscape) and (max-height:550px){
+ html.mobile #hud #activityopen,html.mobile #hud:has(#nav:not([hidden])) #activityopen{top:calc(var(--hud-top) + 4px);right:var(--sr)}
+ html.mobile #hud #activityhud{top:calc(var(--hud-top) + 42px);max-width:24vw}
+ html.mobile #activitylist{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ html.mobile #activitypanel h2{font-size:24px}
+ html.mobile #activitypanel .eyebrow{font-size:8px}
+ html.mobile #activitylist .activity-card b{font-size:16px}
+}
