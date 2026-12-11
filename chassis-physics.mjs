@@ -40,6 +40,7 @@ export function footprintBlocked(x,z,h,shape,pointBlocked,colliders=[]){
   for(const [ox,oz] of [[0,0],[r,0],[-r,0],[0,r],[0,-r],[r*.707,r*.707],[-r*.707,r*.707],[r*.707,-r*.707],[-r*.707,-r*.707]])if(pointBlocked(cx+ox,cz+oz))return true;
   for(const b of colliders){
    const w=Math.max(.1,b.w-(b.margin??0)),d=Math.max(.1,b.d-(b.margin??0));
+   if(Number.isFinite(b.radius)){if(Math.hypot(cx-b.x,cz-b.z)<b.radius+r)return true;continue}
    const qx=Math.max(0,Math.abs(cx-b.x)-w),qz=Math.max(0,Math.abs(cz-b.z)-d);
    if(qx*qx+qz*qz<r*r)return true;
   }
@@ -78,4 +79,15 @@ export function createCollisionIndex(bodies,cell=24){
   const result=new Set();for(let ix=ax;ix<=bx;ix++)for(let iz=az;iz<=bz;iz++)for(const b of cells.get(key(ix,iz))||[])result.add(b);
   return [...result];
  }};
+}
+
+// Resolve only existing overlaps, never skip a wall in ordinary driving.
+// Search nearby free poses; prefer the last confirmed legal position when close.
+export function recoverFootprint(x,z,h,blocked,last=null,maxDistance=1.6){
+ if(!blocked(x,z,h))return null;
+ if(last&&Math.hypot(last.x-x,last.z-z)<=maxDistance&&!blocked(last.x,last.z,h))return {x:last.x,z:last.z};
+ for(let r=.08;r<=maxDistance+1e-8;r+=.08){
+  for(let i=0;i<16;i++){const a=h+i*Math.PI/8,px=x+Math.sin(a)*r,pz=z+Math.cos(a)*r;if(!blocked(px,pz,h))return {x:px,z:pz}}
+ }
+ return null;
 }
