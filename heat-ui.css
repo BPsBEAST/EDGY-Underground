@@ -146,3 +146,17 @@ html.mobile #hud #touch [data-key=Space]{color:#ff9acd;border-color:#ff3b9d77}
 @media (orientation:landscape) and (max-height:550px){html.mobile #hud .telemetry{--dial-width:123px}html.mobile #hud .telemetry .gear b{font-size:15px}html.mobile #hud .telemetry .gear{margin-top:3px}html.mobile #hud .telemetry .boostmeter .bar{height:5px}}
 @media (orientation:landscape) and (max-height:340px){html.mobile #hud .telemetry{--dial-width:105px}html.mobile #hud .telemetry .gear b{font-size:13px}html.mobile #hud .telemetry .speed small{margin-top:3px}}
 @media(prefers-reduced-motion:reduce){#hud .tach-live,#menu button{transition:none!important}}
+
+/* Align the five nitro segments with the full meter, even at partial charge. */
+#hud .boostmeter{--boost-segment:calc(var(--dial-width)*.16)}
+#hud .tach-face{pointer-events:none}
+#hud .tach-center{inset:30% 10% 12%}
+#hud .tach-digit{font-size:9px}
+html:not(.mobile) #menu .menuactioncopy b{overflow-wrap:anywhere}
+html:not(.mobile) #menu .menu-kicker{z-index:0}
+html:not(.mobile) #hud .objective h2{font-size:clamp(23px,2.1vw,32px)}
+html:not(.mobile) #hud .maplabel b{color:#eaf5ff}
+html:not(.mobile) #hud #onlinepanelbody{max-height:min(42vh,300px);overflow:auto}
+html:not(.mobile) #hud #onlinepaneltoggle[aria-expanded=false]{border-bottom:0}
+html.mobile #hud .tach-digit{font-size:10px}
+@media (orientation:landscape) and (max-height:340px){html.mobile #hud .telemetry .speed{font-size:calc(var(--dial-width)*.31)}}
