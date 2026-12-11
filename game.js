@@ -5,12 +5,12 @@ import {CARS} from './career.js?v=053';
 import {stepLongitudinal,transmission} from './driving.js?v=086';
 import {DISTRICTS,districtAt,discoverAt,blockHeight,WORLD,RIVER,ROAD_X,ROAD_Z,BRIDGES,CITIES,cityAt,bridgeAt,worldBlocked} from './city-layout.mjs?v=086';
 import {STREETS,ROUNDABOUT,LANDMARKS,MEET,FUEL,MARKET,PLOTS,discoverStreet,surfaceHeight,gradeAt,regionalRoad,roadClearance,nearestRoad,segmentDistance} from './portugal-layout.mjs?v=086';
-import {buildPortugal} from './portugal-art.js?v=086';
+import {buildPortugal} from './portugal-art.js?v=092';
 import {COURSE,COURSES,courseFor,gridPosition,checkpointRadius} from './online-race.mjs?v=089';
 import {carBox,moveBox,clearOfCars,recoverCar,chooseSpawn,carContact,contactImpulse} from './vehicle-contact.mjs?v=089';
 import {mobileDevice,renderProfile,TouchKeys} from './mobile.mjs?v=087';
 import {wheelSteer,wheelTravel,advanceSpin,damp} from './vehicle-motion.mjs?v=066';
-import {tireDynamics,springStep,chassisTargets,wheelSuspension,footprint,footprintBlocked,sweepMove,createCollisionIndex} from './chassis-physics.mjs?v=086';
+import {tireDynamics,springStep,chassisTargets,wheelSuspension,footprint,footprintBlocked,sweepMove,createCollisionIndex,recoverFootprint} from './chassis-physics.mjs?v=092';
 import {cameraPreset,orbitOffset} from './gt3-motion.mjs?v=068';
 import {frameGate,mixAngle,mixPose,resolutionStep} from './frame-motion.mjs?v=076';
 import {onlineVehicle} from './lobby.mjs?v=086';
@@ -94,7 +94,7 @@ for(const x of [177.5,222.5])for(const [lo,hi] of [[-178,-132],[-108,-12],[12,10
 }
 for(const x of [120,244]){const board=sign('SANTA COMBA CITY','#65d9ff',13);board.position.set(x,surfaceHeight(x,-198)+6,-198);scene.add(board)}
 const startSign=sign('MIDNIGHT CIRCUIT','#32e7ff',14);startSign.position.set(1,8,120);startSign.rotation.y=Math.PI/2;scene.add(startSign);for(const z of [108,132]){box(scene,pole,.35,8,.35,1,4,z);colliders.push({x:1,z,w:.2,d:.2,kind:'pole'})}
-const collisionBodies=colliders.map(b=>({...b,margin:b.w>5&&b.d>5?1.25:0}));const collisionIndex=createCollisionIndex(collisionBodies);
+const collisionBodies=colliders.map(b=>({...b,margin:b.margin??0}));const collisionIndex=createCollisionIndex(collisionBodies);
 for(let i=0;i<12;i++)box(scene,i%2?dark:white,.8,.026,1.5,1,.032,111.75+i*1.5);
 // The map and its signs/lighting are static. Keep their already computed world matrices.
 scene.updateMatrixWorld(true);for(const root of scene.children)root.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false});
@@ -148,9 +148,9 @@ function capturePose(out){const g=player.g,b=player.body;Object.assign(out,{x:g.
 function applyPose(p){player.g.position.set(p.x,p.y,p.z);player.g.rotation.set(p.pitch,p.heading,p.roll,'YXZ');player.body.rotation.set(p.bodyPitch,0,p.bodyRoll);player.body.position.y=p.heave;for(let i=0;i<player.wheels.length;i++){const w=player.wheels[i],a=p.wheels[i];if(a){w.pivot.position.y=a.y;w.pivot.rotation.y=a.steer;w.spin.rotation.x=a.spin}}}
 function presentPose(t){mixPose(previousPose,currentPose,t,renderPose);const wheels=renderPose.wheels??=[];wheels.length=currentPose.wheels.length;for(let i=0;i<wheels.length;i++){const b=currentPose.wheels[i],a=previousPose.wheels[i]||b,w=wheels[i]??={};w.y=lerp(a.y,b.y,t);w.steer=mixAngle(a.steer,b.steer,t);w.spin=mixAngle(a.spin,b.spin,t)}applyPose(renderPose)}
 function resetPresentation(){poseReady=false;cameraReady=false;cameraClearance=1}
-let surfaceGrip=1,surfaceX=Infinity,surfaceZ=Infinity,lastForward=0,lastLateral=0,yawRate=0;
+let surfaceGrip=1,surfaceX=Infinity,surfaceZ=Infinity,lastForward=0,lastLateral=0,yawRate=0,lastSafePosition=null,contactStall=0,gaugeReady=false;
 function resetChassis(rig){Object.assign(rig.chassis,{pitch:0,pitchV:0,roll:0,rollV:0,heave:0,heaveV:0});rig.body.position.y=0;rig.body.rotation.set(0,0,0);for(const w of rig.wheels){if(w.restY===undefined)w.restY=w.pivot.position.y;w.pivot.position.y=w.restY;w.suspension=0;w.pivot.rotation.y=0;w.spin.rotation.x=0}}
-function reset(spawn=null){resetPresentation();resetDriveOrbit();surfaceGrip=1;surfaceX=Infinity;surfaceZ=Infinity;lastForward=0;lastLateral=0;yawRate=0;resetChassis(player);for(const skid of skids)skid.visible=false;reverseHold=0;gear=1;engineRPM=900;throttleNow=false;steering=0;boosting=false;nitroLocked=false;driftChain=0;driftTotal=0;impact=0;lastSkid.clear();player.flames.visible=false;pos.set(0,120);vel.set(0,0);heading=Math.PI/2;nitro=100;if(spawn){pos.set(spawn.x,spawn.z);heading=spawn.h}fitCarGround(player,pos,heading)}
+function reset(spawn=null){lastSafePosition=null;contactStall=0;gaugeReady=false;resetPresentation();resetDriveOrbit();surfaceGrip=1;surfaceX=Infinity;surfaceZ=Infinity;lastForward=0;lastLateral=0;yawRate=0;resetChassis(player);for(const skid of skids)skid.visible=false;reverseHold=0;gear=1;engineRPM=900;throttleNow=false;steering=0;boosting=false;nitroLocked=false;driftChain=0;driftTotal=0;impact=0;lastSkid.clear();player.flames.visible=false;pos.set(0,120);vel.set(0,0);heading=Math.PI/2;nitro=100;if(spawn){pos.set(spawn.x,spawn.z);heading=spawn.h}fitCarGround(player,pos,heading)}
 function updateCheckpoint(){if(!race||race.finished||race.idx>=route.length){checkpoint.visible=false;return}const p=route[race.idx],next=route[race.idx+1],r=checkpointRadius(route,race.idx);checkpoint.position.set(p.x,0,p.y);checkpoint.rotation.y=0;checkpointSurface(cpArea,p,r,0);checkpointSurface(cpBorder,p,r,Math.max(0,r-.65));cpFill.color.setHex(next?0x32e7ff:0xffcb73);cpRim.color.copy(cpFill.color);cpArrow.visible=!!next;if(next){cpArrow.position.set(0,surfaceHeight(p.x,p.y)+1.4,0);cpArrow.rotation.y=Math.atan2(next.x-p.x,next.y-p.y);cpArrow.scale.setScalar(Math.min(1.8,r/6))}checkpoint.visible=true}
 async function start(isRace,online=false){
  if(online&&!lobby.view().connected)return;
@@ -224,6 +224,8 @@ function drive(dt){
  steering=lerp(steering,raw,1-Math.exp(-dt*(raw?10:15)));
  const surface=groundGrip(pos.x,pos.y);
  const tire=tireDynamics({type:performanceStats.type,grip:performanceStats.grip,speed,slip,steer:steering,throttle,brake,handbrake,surface});
+ // At a blocked launch, let steering turn the wheels enough to escape a contact.
+ if(contactStall>.16&&throttle&&!brake&&Math.abs(speed)<1.5&&Math.abs(steering)>.12){const crawl=tireDynamics({type:performanceStats.type,grip:performanceStats.grip,speed:2.5,slip,steer:steering,throttle,brake,handbrake,surface});tire.yaw=crawl.yaw;}
  const motion=stepLongitudinal(speed,reverseHold,{throttle,brake,handbrake,boosting},{...performanceStats,accel:performanceStats.accel*tire.driveLimit},dt);speed=motion.speed*Math.exp(-dt*tire.drag);reverseHold=motion.reverseHold;
  if(Math.abs(speed)>.5&&!brake&&!handbrake){const before=speed;speed-=gradeAt(pos.x,pos.y,f.x,f.y)*6*dt;if(before*speed<0)speed=0}
  nitro=clamp(nitro+dt*(boosting?-performanceStats.nitroDrain:6),0,100);
@@ -233,16 +235,21 @@ function drive(dt){
  // Don't rotate the nose through a wall when stationary near an obstacle.
  const blockedAt=(x,z,h)=>footprintBlocked(x,z,h,shape,worldBlocked,collisionIndex.near(x,z,shape.offset+shape.radius));
  if(blockedAt(pos.x,pos.y,heading)||onlineRun&&!clearOfCars(carBox(pos.x,pos.y,heading,player.dimensions),onlineContacts)){heading=oldHeading;yawRate*=.7}
+ if(blockedAt(pos.x,pos.y,heading)){const fixedPose=recoverFootprint(pos.x,pos.y,heading,blockedAt,lastSafePosition);if(fixedPose){pos.set(fixedPose.x,fixedPose.z);vel.multiplyScalar(.45);lastSkid.clear();resetPresentation()}}
  const delta=heading-oldHeading;
  const longitudinal=speed*Math.cos(delta)+slip*Math.sin(delta), lateral=-speed*Math.sin(delta)+slip*Math.cos(delta);
  const forward=new T.Vector2(Math.sin(heading),Math.cos(heading)),right=new T.Vector2(forward.y,-forward.x);
  vel.copy(forward).multiplyScalar(longitudinal).addScaledVector(right,lateral*Math.exp(-dt*tire.lateralRate));
- const contacts=onlineRun?onlineContacts:race&&!race.finished?bots.filter(b=>b.finish===null).map(b=>({...carBox(b.p.x,b.p.y,b.h,b.dimensions),vx:Math.sin(b.h)*b.speed,vz:Math.cos(b.h)*b.speed})):[],own=carBox(pos.x,pos.y,heading,player.dimensions),preX=vel.x,preZ=vel.y;
+ const contacts=onlineRun?onlineContacts:race&&!race.finished?bots.filter(b=>b.finish===null).map(b=>({...carBox(b.p.x,b.p.y,b.h,b.dimensions),vx:Math.sin(b.h)*b.speed,vz:Math.cos(b.h)*b.speed})):[];
+ if(!onlineRun&&contacts.length&&!clearOfCars(carBox(pos.x,pos.y,heading,player.dimensions),contacts)){const fix=recoverFootprint(pos.x,pos.y,heading,(x,z,h)=>blockedAt(x,z,h)||!clearOfCars(carBox(x,z,h,player.dimensions),contacts),lastSafePosition);if(fix){pos.set(fix.x,fix.z);vel.multiplyScalar(.65);lastSkid.clear();resetPresentation()}}
+ const own=carBox(pos.x,pos.y,heading,player.dimensions),preX=vel.x,preZ=vel.y;
  let strike=null,carHit=false;
  const blocked=(x,z)=>{if(blockedAt(x,z,heading))return true;const candidate=moveBox(own,x,z);for(const other of contacts){const contact=carContact(candidate,other);if(contact){carHit=true;const impulse=contactImpulse(contact,preX,preZ,other.vx||0,other.vz||0);if(impulse&&(!strike||impulse.strength>strike.strength))strike={...impulse,...contact};return true}}return false};
  const resolved=sweepMove(pos.x,pos.y,preX,preZ,dt,blocked),hit=resolved.hit;
  pos.set(resolved.x,resolved.z);vel.set(resolved.vx,resolved.vz);
- if(hit){impact=Math.max(impact,Math.min(.6,resolved.impact/35));reverseHold=.06;driftChain=0}
+ if(!blockedAt(pos.x,pos.y,heading)&&clearOfCars(moveBox(own,pos.x,pos.y),contacts))lastSafePosition={x:pos.x,z:pos.y};
+ contactStall=hit&&throttle&&!brake&&vel.length()<.8?Math.min(1,contactStall+dt):0;
+ if(hit){impact=Math.max(impact,Math.min(.6,resolved.impact/35));reverseHold=0;driftChain=0}
  if(carHit&&strike){vel.set(strike.vx,strike.vz);yawRate+=clamp((strike.nx*right.x+strike.nz*right.y)*strike.strength*.45,-.3,.3);impact=Math.max(impact,strike.strength);reverseHold=0;lastSkid.clear()}
  const drifting=(handbrake||Math.abs(lateral)>3.5)&&Math.abs(lateral)>1.5&&Math.abs(speed)>7&&!hit;
  if(drifting){driftChain+=Math.abs(lateral)*dt*18;traceSkids()}
@@ -341,7 +348,7 @@ function drawMap(){
  $('mapscale').textContent=radarState.overview?'REGION':'VIEW · '+Math.round(w/v.scale/10)*10+' M';
  if(testingMode){radarCanvas.dataset.playerX=x.toFixed(2);radarCanvas.dataset.playerY=y.toFixed(2);radarCanvas.dataset.scale=v.scale.toFixed(4);radarCanvas.dataset.worldX=pos.x.toFixed(2);radarCanvas.dataset.worldZ=pos.y.toFixed(2)}
 }
-function hud(){const speed=vel.length()*3.6;syncMobileFocus(speed);$('hud').classList.toggle('is-drifting',driftChain>0);const rpmFraction=clamp(engineRPM/8000,0,1);$('tachlive').style.strokeDasharray=(rpmFraction*100).toFixed(2)+' 100';$('tachneedle').setAttribute('transform','rotate('+(-135+rpmFraction*270).toFixed(2)+' 100 100)');$('nitroarc').style.strokeDasharray=clamp(nitro,0,100).toFixed(2)+' 100';
+function hud(){const speed=vel.length()*3.6;syncMobileFocus(speed);$('hud').classList.toggle('is-drifting',driftChain>0);
  if(race&&!race.finished&&race.count<=0){$('objective').textContent='Checkpoint '+race.idx+' / '+(route.length-1);$('raceinfo').textContent='P'+race.place+' / '+(onlineRun?onlineRaceState?.entries.length||1:4)+' · '+format(race.elapsed)}
  const district=districtAt(pos.x,pos.y),city=cityAt(pos.x,pos.y),bridge=bridgeAt(pos.x,pos.y),location=bridge?bridge.name:city?.name||RIVER.name;
  const mapLocation=bridge?bridge.name:district?.name||location;if(mapLocation!==lastDistrict){lastDistrict=mapLocation;$('districtname').textContent=mapLocation.toUpperCase()}
@@ -354,7 +361,11 @@ function hud(){const speed=vel.length()*3.6;syncMobileFocus(speed);$('hud').clas
  const score=$('driftscore');if(score)score.textContent=driftChain>0?'DRIFT +'+Math.floor(driftChain):'DRIFT SCORE · '+driftTotal;
  const nav=$('nav');if(nav){if(race&&!race.finished){const d=route[race.idx].clone().sub(pos);const a=angle(heading,Math.atan2(d.x,d.y));nav.hidden=false;nav.querySelector('svg').style.transform='rotate('+(-a)+'rad)';nav.querySelector('span').textContent=Math.round(d.length())+' M'}else nav.hidden=true}
  $('hud').classList.toggle('boosting',boosting);$('hud').classList.toggle('impact',impact>.22);
-$('speed').textContent=String(Math.round(speed)).padStart(3,'0');$('gear').textContent=gear<0?'R':speed<1&&!throttleNow?'N':gear;$('nitro').style.width=nitro+'%';$('nitrotext').textContent=Math.round(nitro)+'%';$('rpm').style.width=clamp(engineRPM/7800*100,0,100)+'%';$('rpmvalue').textContent=Math.round(engineRPM/100)*100;drawMap()}
+drawMap()}
+// Instruments have their own display clock, independent from radar and render throttling.
+let gaugeLast=0,gaugeSpeed=0,gaugeRPM=900,gaugeNitro=100;const gaugeNodes={speed:$('speed'),gear:$('gear'),tach:$('tachlive'),needle:$('tachneedle'),arc:$('nitroarc'),nitro:$('nitro'),nitrotext:$('nitrotext'),rpm:$('rpm'),rpmvalue:$('rpmvalue')};
+function gaugeStep(value,target,dt,rate){return value+(target-value)*(1-Math.exp(-Math.max(0,dt)*rate))}
+function paintInstruments(now){const targetSpeed=vel.length()*3.6,dt=Math.min(.10,Math.max(0,(now-gaugeLast)/1000));gaugeLast=now;if(!gaugeReady){gaugeSpeed=targetSpeed;gaugeRPM=engineRPM;gaugeNitro=nitro;gaugeReady=true}else{gaugeSpeed=gaugeStep(gaugeSpeed,targetSpeed,dt,22);gaugeRPM=gaugeStep(gaugeRPM,engineRPM,dt,28);gaugeNitro=gaugeStep(gaugeNitro,nitro,dt,22)}if(targetSpeed<.25&&gaugeSpeed<.5)gaugeSpeed=0;const fraction=clamp(gaugeRPM/8000,0,1),n=gaugeNodes;const speedText=String(Math.round(gaugeSpeed)).padStart(3,'0'),gearText=String(gear<0?'R':targetSpeed<1&&!throttleNow?'N':gear),nitroText=Math.round(gaugeNitro)+'%',rpmText=String(Math.round(gaugeRPM/100)*100);if(n.speed.textContent!==speedText)n.speed.textContent=speedText;if(n.gear.textContent!==gearText)n.gear.textContent=gearText;n.tach.style.strokeDasharray=(fraction*100).toFixed(2)+' 100';n.needle.setAttribute('transform','rotate('+(-135+fraction*270).toFixed(2)+' 100 100)');n.arc.style.strokeDasharray=clamp(gaugeNitro,0,100).toFixed(2)+' 100';if(n.nitrotext.textContent!==nitroText)n.nitrotext.textContent=nitroText;if(n.rpmvalue.textContent!==rpmText)n.rpmvalue.textContent=rpmText;n.nitro.style.width=nitroText;n.rpm.style.width=(fraction*100).toFixed(2)+'%';}
 function clearDrivePointers(){driveOrbit.drag=null;driveOrbit.pointers.clear();driveOrbit.pinch=0}
 function resetDriveOrbit(){driveOrbit.yaw=0;driveOrbit.pitch=0;driveOrbit.zoom=1;driveOrbit.lastMove=-Infinity;clearDrivePointers()}
 function selectCamera(n){view=clamp(Math.trunc(Number(n)||0),0,3);resetDriveOrbit();cameraReady=false;updateCameraButton();$('menucamera').value=String(view);try{localStorage.setItem('edgy-camera',String(view))}catch{}}
@@ -623,7 +634,7 @@ let lastLobbyPaint=0;setInterval(()=>{if(!$('lobby').hidden&&performance.now()-l
 addEventListener('pagehide',()=>lobby.leave());
 reset();bots.forEach(b=>b.g.visible=false);
 let prev=performance.now(),acc=0,frameCount=0,frameTime=0,nextDraw=null,lastInterval=0,lastHud=0,perfFrames=0,perfStart=prev,slowWindows=0,fastWindows=0;const fixed=1/120;
-function frame(now){requestAnimationFrame(frame);if(document.hidden){prev=now;nextDraw=null;return}const loading=startPending||importedCars.loading;const interval=1000/(running?graphics.fps:loading?12:garageOpen?graphics.fps:24);if(interval!==lastInterval){nextDraw=null;lastInterval=interval}const gate=frameGate(now,nextDraw,interval);if(gate===null)return;nextDraw=gate;const realDt=Math.max(0,(now-prev)/1000),dt=clamp(realDt,0,.10);prev=now;clock+=dt;
+function frame(now){requestAnimationFrame(frame);if(document.hidden){prev=now;nextDraw=null;gaugeReady=false;return}if(running)paintInstruments(now);else gaugeReady=false;const loading=startPending||importedCars.loading;const interval=1000/(running?graphics.fps:loading?12:garageOpen?graphics.fps:24);if(interval!==lastInterval){nextDraw=null;lastInterval=interval}const gate=frameGate(now,nextDraw,interval);if(gate===null)return;nextDraw=gate;const realDt=Math.max(0,(now-prev)/1000),dt=clamp(realDt,0,.10);prev=now;clock+=dt;
  if(running){perfFrames++;if(now-perfStart>=2200){const fps=perfFrames*1000/(now-perfStart);slowWindows=fps<graphics.fps*.8?slowWindows+1:0;fastWindows=fps>=graphics.fps*.95?fastWindows+1:0;const ratio=quality==='auto'?(isMobile&&fastWindows>=3?Math.min(graphics.pixelRatio,Math.round((renderRatio+.1)*100)/100):resolutionStep(renderRatio,graphics,fps,slowWindows)):renderRatio;if(ratio!==renderRatio){renderRatio=ratio;renderer.setPixelRatio(ratio);slowWindows=fastWindows=0}if(isMobile&&quality==='auto')cityArt.setLow(slowWindows>=2||renderRatio<graphics.pixelRatio-.15);perfStart=now;perfFrames=0}}else{perfStart=now;perfFrames=0;slowWindows=fastWindows=0}
  if(testingMode){frameCount++;frameTime+=realDt;if(frameTime>=.6){const fps=Math.round(frameCount/frameTime)+' FPS';$('testfps').textContent=fps;$('testhud').textContent='TEST RUN · CAREER NOT SAVED · '+fps;frameCount=0;frameTime=0}}else{frameCount=0;frameTime=0}
  if(running){if(onlineRun){syncOnlineRace(lobby.view());updateOnline(dt);recoverOnlineContact()}if(!poseReady){capturePose(previousPose);capturePose(currentPose);poseReady=true}if(onlineRun&&activeImpostor(lobby.view())?.phase==='countdown'){vel.set(0,0);acc=0}else if(race&&race.count>0){if(!onlineRun){race.count=Math.max(0,race.count-dt);$('countdown').textContent=race.count>0?Math.ceil(race.count):'GO!'}}else{if(race&&race.elapsed>.65)$('countdown').textContent='';acc+=dt;while(acc>=fixed){const swap=previousPose;previousPose=currentPose;currentPose=swap;drive(fixed);advanceRace(fixed);capturePose(currentPose);acc-=fixed}}presentSafePose(clamp(acc/fixed,0,1));cam(dt);if(now-lastHud>= (graphics.low?70:50)){hud();lastHud=now;if(testingMode){$('testhud').dataset.surface=surfaceGrip.toFixed(2);$('testhud').dataset.suspension=player.wheels.map(w=>(w.suspension||0).toFixed(4)).join(',');$('testhud').dataset.wheels=String(player.wheels.length);$('testhud').dataset.spin=player.wheels.map(w=>w.spin.rotation.x.toFixed(5)).join(',');$('testhud').dataset.steer=player.wheels.map(w=>w.pivot.rotation.y.toFixed(5)).join(',')}}}else if(garageOpen){showroomCamera(dt)}else{const showcase=!isMobile&&!$('menu').hidden&&innerWidth>=760,mobileShow=isMobile&&!$('menu').hidden&&$('menu').dataset.mobileView==='play',portrait=innerHeight>innerWidth;const a=clock*.12,distance=showcase?8.8:mobileShow?portrait?10.5:9.5:11;camera.fov=showcase?55:mobileShow?60:67;if(showcase){const w=innerWidth,h=innerHeight;const targetX=Math.max(w*.65,Math.min(w*.75,Math.min(460,w*.48)+w*.29));camera.setViewOffset(w,h,w/2-targetX,0,w,h)}else if(mobileShow){const w=innerWidth,h=innerHeight;camera.setViewOffset(w,h,portrait?0:w*.16,portrait?h*.10:-h*.04,w,h)}else camera.clearViewOffset();camera.updateProjectionMatrix();const ground=surfaceHeight(pos.x,pos.y);camera.position.set(pos.x+Math.cos(a)*distance,ground+(showcase?3.15:4.5),pos.y+Math.sin(a)*distance);camera.lookAt(pos.x,ground+.72,pos.y)}
