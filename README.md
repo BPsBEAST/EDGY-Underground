@@ -1,5 +1,33 @@
 # EDGY Underground
 
+## Visão geral e estado atual
+
+Jogo original de corridas arcade 3D no navegador, com exploração de cidades inspiradas em Portugal, garagem, seleção de carros, carreira, corridas e sessões online.
+
+## Arquitetura e decisões de desenvolvimento
+
+Frontend Three.js modular; módulos separados para veículos, física arcade, cidades, interface móvel, radar e atividades. Relay Node.js/WebSocket para lobbies, chat e sincronização. A arquitetura separa renderização do protocolo e permite alojamento estático com servidor multiplayer independente.
+
+## Evolução e versões verificáveis
+
+v0.1 condução → v0.2 Midnight → v0.3 garagem → v0.4 modelos → evolução de cidades, multiplayer e interfaces → v0.9.5 Cavalum City Overhaul (6ffee20), com melhorias visuais de estradas, arquitetura regional e testes. package.json do relay declara 0.8.9, numeração distinta do jogo.
+
+Os identificadores acima correspondem a marcos no histórico Git, não necessariamente a releases publicadas. Consulte [o histórico completo](../../commits) para a sequência de alterações.
+
+## Utilização, manutenção e limites
+
+Node 22 para relay; npm install e npm start, npm test para regressões. Frontend por HTTP com WebGL e dependências disponíveis. Confirmar ligação ao relay, desempenho móvel e direitos dos recursos em CREDITS.md. Não inferir licenças de marcas.
+
+A disponibilidade do alojamento deve ser confirmada após mudanças de visibilidade do repositório. Esta revisão documental não constitui uma nova release nem uma execução de testes.
+
+---
+
+## Documentação anterior e referência histórica
+
+As notas abaixo preservam instruções e decisões anteriores; em caso de conflito, prevalece o estado descrito acima e o código atual. Endereços de publicação e afirmações de testes antigas são históricos.
+
+### EDGY Underground
+
 **Build. Race. Dominate.**
 
 An original browser-based 3D arcade racing game. The first prototype takes place in Midnight District, a procedural neon-lit city.
